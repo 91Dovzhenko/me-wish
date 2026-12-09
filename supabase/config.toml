@@ -443,3 +443,11 @@ verify_jwt = false
 # ТЗ 004-a: карточка приглашения. Нужна и до входа, данные отдаются только по действующему токену.
 [functions.invite-preview]
 verify_jwt = false
+
+# ТЗ 005-a: гостевая страница /w/<slug> и личная ссылка /b/<токен> — без входа.
+[functions.public-list]
+verify_jwt = false
+
+# ТЗ 005-a: бронь и отмена гостем — без входа, проверки в базе (guest_book / guest_cancel).
+[functions.guest-booking]
+verify_jwt = false

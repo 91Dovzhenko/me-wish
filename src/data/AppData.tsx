@@ -58,6 +58,19 @@ export type ListSection = 'mine' | 'shared' | 'viewer'
 
 export type CoverMode = 'collage' | 'icon'
 
+/** Что видят гости: имя дарителя (D-127). */
+export type AnonymityMode = 'choice' | 'open_only' | 'anonymous_only'
+
+/** Доступ по ссылке и бронирование (005-a, экран 0.13). */
+export type ListSharing = {
+  /** «Доступ по ссылке» (visibility = 'link') */
+  linkAccess: boolean
+  bookingEnabled: boolean
+  anonymityMode: AnonymityMode
+  /** «Сюрприз» — в 005-a только сохраняется (D-131) */
+  surprise: boolean
+}
+
 export type WishStatus = 'active' | 'booked' | 'purchased' | 'gifted'
 
 /** Исполнено: «Куплено» или «Подарили». */
@@ -129,7 +142,9 @@ export type ListSummary = {
   members: Member[]
   /** «Мои списки» (я единственный редактор), «Совместные» (есть ещё редактор), «Со мной поделились» (я зритель) */
   section: ListSection
-}
+  /** адрес гостевой страницы /w/<slug>; создаётся при первом включении доступа и не меняется (D-137) */
+  publicSlug: string | null
+} & ListSharing
 
 /** Поля формы списка (создание и настройки). */
 export type ListFields = {
@@ -139,6 +154,8 @@ export type ListFields = {
   icon: ListIconName
   color: ListColor
   coverMode: CoverMode
+  /** настройки доступа — только в «Настройках списка» */
+  sharing?: ListSharing
 }
 
 export type Dashboard = {
@@ -199,6 +216,10 @@ type AppDataValue = ({ status: 'loading' } | { status: 'error' } | Ready) & {
   liveStatus: LiveStatus
   createList: (fields: ListFields) => Promise<string>
   updateList: (id: string, fields: ListFields) => Promise<void>
+  /** slug гостевой ссылки (создаётся один раз), видимость не меняется — для показа ссылки в настройках */
+  ensureListSlug: (id: string) => Promise<string>
+  /** включить или выключить доступ по ссылке («Поделиться ссылкой») → slug */
+  setLinkAccess: (id: string, on: boolean) => Promise<string | null>
   /** мягкое удаление; желания уходят в корзину (D-082). Бросает LastListError, если список последний. */
   deleteList: (id: string) => Promise<void>
   /** желание + появление в списке одной транзакцией (add_wish) */
@@ -253,6 +274,10 @@ type PublicProfile = {
   avatar_path: string | null
 }
 
+function asAnonymityMode(v: string): AnonymityMode {
+  return v === 'open_only' || v === 'anonymous_only' ? v : 'choice'
+}
+
 function toRow(f: ListFields) {
   return {
     title: f.title.trim(),
@@ -261,6 +286,14 @@ function toRow(f: ListFields) {
     icon: f.icon,
     color: f.color,
     cover_mode: f.coverMode,
+    ...(f.sharing
+      ? {
+          visibility: f.sharing.linkAccess ? 'link' : 'private',
+          booking_enabled: f.sharing.bookingEnabled,
+          anonymity_mode: f.sharing.anonymityMode,
+          surprise: f.sharing.surprise,
+        }
+      : {}),
   }
 }
 
@@ -313,7 +346,9 @@ async function load(userId: string): Promise<Snapshot> {
     // удалённые списки RLS не отдаёт
     db
       .from('lists')
-      .select('id, title, description, event_date, icon, color, cover_mode, created_at')
+      .select(
+        'id, title, description, event_date, icon, color, cover_mode, created_at, visibility, public_slug, booking_enabled, anonymity_mode, surprise',
+      )
       .order('created_at', { ascending: true })
       .order('id', { ascending: true }),
     db
@@ -376,6 +411,11 @@ async function load(userId: string): Promise<Snapshot> {
     icon: asListIcon(l.icon),
     color: asListColor(l.color),
     coverMode: l.cover_mode === 'icon' ? 'icon' : 'collage',
+    publicSlug: l.public_slug,
+    linkAccess: l.visibility === 'link',
+    bookingEnabled: l.booking_enabled,
+    anonymityMode: asAnonymityMode(l.anonymity_mode),
+    surprise: l.surprise,
     members: membersByList.get(l.id) ?? [],
     myRole: membersByList.get(l.id)?.find((m) => m.isMe)?.role ?? 'editor',
   }))
@@ -752,6 +792,27 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     [refresh],
   )
 
+  const ensureListSlug = useCallback(async (id: string) => {
+    const { data, error } = await supabase!.rpc('ensure_list_slug', { p_list_id: id })
+    if (error) throw error
+    return data as string
+  }, [])
+
+  const setLinkAccess = useCallback(
+    async (id: string, on: boolean) => {
+      const { data, error } = await supabase!
+        .from('lists')
+        .update({ visibility: on ? 'link' : 'private' })
+        .eq('id', id)
+        .select('public_slug')
+        .single()
+      if (error) throw error
+      await refresh()
+      return (data.public_slug as string | null) ?? null
+    },
+    [refresh],
+  )
+
   const deleteList = useCallback(async (id: string) => {
     expected.current.add(id)
     const { error } = await supabase!.rpc('delete_list', { p_list_id: id })
@@ -1104,6 +1165,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         liveStatus,
         createList,
         updateList,
+        ensureListSlug,
+        setLinkAccess,
         deleteList,
         addWish,
         updateWish,

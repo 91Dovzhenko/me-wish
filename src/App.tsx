@@ -2,11 +2,13 @@ import { lazy } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthProvider.tsx'
 import AppLayout from './layout/AppLayout.tsx'
+import GuestPage from './pages/GuestPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import InvitePage from './pages/InvitePage.tsx'
 import ListPage from './pages/ListPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import PersonalLinkPage from './pages/PersonalLinkPage.tsx'
 import ProfilePage from './pages/ProfilePage.tsx'
 import TrashPage from './pages/TrashPage.tsx'
 
@@ -29,6 +31,9 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       {/* приглашение — и до входа (вход с карточкой приглашения), и после */}
       <Route path="/i/:token" element={<InvitePage />} />
+      {/* гостевая страница и личная ссылка гостя (005-a) — без входа, без меню приложения */}
+      <Route path="/w/:slug" element={<GuestPage />} />
+      <Route path="/b/:token" element={<PersonalLinkPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />

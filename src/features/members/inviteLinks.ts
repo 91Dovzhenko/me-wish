@@ -129,3 +129,25 @@ export function validUntil(iso: string) {
   const d = new Date(iso)
   return `действует до ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
 }
+
+/**
+ * Скопировать текст, который ещё получается по сети («Включить и скопировать»).
+ * Safari разрешает буфер только сразу после нажатия, поэтому, где можно, отдаём ему обещание (ClipboardItem);
+ * иначе — копируем, когда текст пришёл.
+ */
+export async function copyTextLater(text: Promise<string>): Promise<boolean> {
+  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+    try {
+      const blob = text.then((t) => new Blob([t], { type: 'text/plain' }))
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
+      return true
+    } catch {
+      /* не поддерживается обещание — ниже обычный путь */
+    }
+  }
+  try {
+    return await copyText(await text)
+  } catch {
+    return false
+  }
+}

@@ -14,6 +14,7 @@ import { LastListError, useAppData, type ListSummary } from '../../data/AppData.
 import { plural } from '../../lib/format.ts'
 import MembersWindow from '../members/MembersWindow.tsx'
 import ListForm from './ListForm.tsx'
+import ShareWindow from './ShareWindow.tsx'
 
 type ListActionsValue = {
   /** «+ Новый список» — с главной и из бокового меню */
@@ -26,6 +27,8 @@ type ListActionsValue = {
   openMembers: (list: ListSummary) => void
   /** «Выйти из списка» — 2.28, последний редактор — 2.29 */
   askLeave: (list: ListSummary) => void
+  /** «Поделиться ссылкой» (005-a, 0.17 / 0.18) */
+  openShare: (list: ListSummary) => void
 }
 
 const ListActionsContext = createContext<ListActionsValue | null>(null)
@@ -42,6 +45,7 @@ export function ListActionsProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [membersOf, setMembersOf] = useState<string | null>(null)
   const [leaving, setLeaving] = useState<ListSummary | null>(null)
+  const [shareOf, setShareOf] = useState<string | null>(null)
 
   // последний список, где я редактор, удалить или покинуть нельзя (D-082)
   const editorListCount = data.status === 'ready' ? data.editorListCount : 0
@@ -49,6 +53,10 @@ export function ListActionsProvider({ children }: { children: ReactNode }) {
   const membersList =
     membersOf && data.status === 'ready'
       ? (data.lists.find((l) => l.id === membersOf) ?? null)
+      : null
+  const shareList =
+    shareOf && data.status === 'ready'
+      ? (data.lists.find((l) => l.id === shareOf && l.myRole === 'editor') ?? null)
       : null
 
   // настройки списка открыты, а меня там сделали зрителем — закрыть с тостом (004-b)
@@ -68,6 +76,7 @@ export function ListActionsProvider({ children }: { children: ReactNode }) {
   const askDelete = useCallback((list: ListSummary) => setDeleting(list), [])
   const openMembers = useCallback((list: ListSummary) => setMembersOf(list.id), [])
   const askLeave = useCallback((list: ListSummary) => setLeaving(list), [])
+  const openShare = useCallback((list: ListSummary) => setShareOf(list.id), [])
 
   const confirmLeave = async () => {
     if (!leaving) return
@@ -110,8 +119,8 @@ export function ListActionsProvider({ children }: { children: ReactNode }) {
   }
 
   const value = useMemo(
-    () => ({ openCreate, openEdit, askDelete, openMembers, askLeave }),
-    [openCreate, openEdit, askDelete, openMembers, askLeave],
+    () => ({ openCreate, openEdit, askDelete, openMembers, askLeave, openShare }),
+    [openCreate, openEdit, askDelete, openMembers, askLeave, openShare],
   )
 
   return (
@@ -158,6 +167,17 @@ export function ListActionsProvider({ children }: { children: ReactNode }) {
           list={membersList}
           onClose={() => setMembersOf(null)}
           onLeave={() => setLeaving(membersList)}
+        />
+      ) : null}
+
+      {shareList ? (
+        <ShareWindow
+          list={shareList}
+          onClose={() => setShareOf(null)}
+          onSettings={() => {
+            setShareOf(null)
+            setForm({ mode: 'edit', list: shareList })
+          }}
         />
       ) : null}
 

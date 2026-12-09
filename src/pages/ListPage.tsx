@@ -26,6 +26,7 @@ import WishCard from '../components/WishCard.tsx'
 import { useListActions } from '../features/lists/ListActions.tsx'
 import { SORT_OPTIONS, sortItems, useListSort, type SortKey } from '../features/wishes/sort.ts'
 import { useWishActions } from '../features/wishes/WishActions.tsx'
+import { ShareIcon } from '../features/lists/ShareWindow.tsx'
 import WishSheet from '../features/wishes/WishSheet.tsx'
 import { countSum, formatRub } from '../lib/format.ts'
 import { AVATAR_BUCKET, usePhotoUrls } from '../lib/photos.ts'
@@ -179,6 +180,7 @@ function ListView({
               </div>
             </div>
             {!canEdit ? <ViewerBadge /> : null}
+            {canEdit && list.linkAccess ? <LinkAccessBadge list={list} /> : null}
             {list.description ? (
               <p className="m-0 text-sm text-text-2 lg:text-[15px]">{list.description}</p>
             ) : null}
@@ -388,6 +390,33 @@ function ListChips({
 
 /** «Здесь пока пусто» — Mobile-List-Empty / Desktop-List-Empty. */
 /** «Вы зритель — только просмотр» (2.19). */
+/** «Доступ по ссылке» под названием (0.14) — открывает «Поделиться». */
+function LinkAccessBadge({ list }: { list: ListSummary }) {
+  const { openShare } = useListActions()
+  return (
+    <button
+      type="button"
+      onClick={() => openShare(list)}
+      className="inline-flex h-7 cursor-pointer items-center gap-1.5 self-start rounded-full bg-surface px-2.5 text-xs font-semibold text-text"
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+      </svg>
+      Доступ по ссылке
+    </button>
+  )
+}
+
 function ViewerBadge() {
   return (
     <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-2">
@@ -530,7 +559,7 @@ function GridSkeleton() {
 
 /** Меню «•••»: телефон — под кнопкой справа, компьютер — рядом с названием. */
 function ListMenu({ list, isLast }: { list: ListSummary; isLast: boolean }) {
-  const { openEdit, askDelete, openMembers, askLeave } = useListActions()
+  const { openEdit, askDelete, openMembers, askLeave, openShare } = useListActions()
   const isEditor = list.myRole === 'editor'
   const shared = list.members.length > 1
   const [open, setOpen] = useState(false)
@@ -577,6 +606,17 @@ function ListMenu({ list, isLast }: { list: ListSummary; isLast: boolean }) {
                 }}
               >
                 Редактировать
+              </MenuItem>
+            ) : null}
+            {isEditor ? (
+              <MenuItem
+                icon={<ShareIcon />}
+                onClick={() => {
+                  setOpen(false)
+                  openShare(list)
+                }}
+              >
+                Поделиться ссылкой
               </MenuItem>
             ) : null}
             <MenuItem

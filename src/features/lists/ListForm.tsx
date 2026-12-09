@@ -6,7 +6,12 @@ import { CalendarIcon } from '../../components/Icons.tsx'
 import ListIcon from '../../components/ListIcon.tsx'
 import { useDismiss } from '../../components/Menu.tsx'
 import TextField from '../../components/TextField.tsx'
-import type { CoverMode, ListFields, ListSummary } from '../../data/AppData.tsx'
+import {
+  useAppData,
+  type CoverMode,
+  type ListFields,
+  type ListSummary,
+} from '../../data/AppData.tsx'
 import { useIsDesktop } from '../../hooks/useIsDesktop.ts'
 import { formatFullDate } from '../../lib/format.ts'
 import { usePhotoUrls } from '../../lib/photos.ts'
@@ -18,6 +23,7 @@ import {
   listColorVars,
   type ListIconName,
 } from '../../lib/listStyle.ts'
+import SharingSettings from './SharingSettings.tsx'
 
 const ICONS = Object.keys(LIST_ICON_PATHS) as ListIconName[]
 
@@ -64,6 +70,12 @@ export default function ListForm({ list, isLast, onSubmit, onDelete, onClose }: 
           icon: list.icon,
           color: list.color,
           coverMode: list.coverMode,
+          sharing: {
+            linkAccess: list.linkAccess,
+            bookingEnabled: list.bookingEnabled,
+            anonymityMode: list.anonymityMode,
+            surprise: list.surprise,
+          },
         }
       : EMPTY,
   )
@@ -72,6 +84,12 @@ export default function ListForm({ list, isLast, onSubmit, onDelete, onClose }: 
   const [saving, setSaving] = useState(false)
   const [askDiscard, setAskDiscard] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
+  const data = useAppData()
+  const [slug, setSlug] = useState<string | null>(list?.publicSlug ?? null)
+  const hasBookings =
+    !!list &&
+    data.status === 'ready' &&
+    data.items.some((it) => it.listId === list.id && it.status === 'booked')
 
   const set = <K extends keyof ListFields>(key: K, value: ListFields[K]) =>
     setF((prev) => ({ ...prev, [key]: value }))
@@ -251,6 +269,22 @@ export default function ListForm({ list, isLast, onSubmit, onDelete, onClose }: 
             isDesktop={isDesktop}
             photos={list?.coverPhotos ?? []}
           />
+
+          {/* Доступ по ссылке и бронирование (0.13) — только в настройках; зритель их не открывает */}
+          {list && f.sharing ? (
+            <SharingSettings
+              value={f.sharing}
+              onChange={(v) => set('sharing', v)}
+              slug={slug}
+              ensureSlug={async () => {
+                const s = await data.ensureListSlug(list.id)
+                setSlug(s)
+                return s
+              }}
+              wasOn={list.linkAccess}
+              hasBookings={hasBookings}
+            />
+          ) : null}
 
           {/* На телефоне «Удалить список» — внизу формы, над кнопкой «Сохранить» */}
           {!isDesktop ? deleteButton : null}
