@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Настройки списка — доступ и бронирование</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&amp;family=Unbounded:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; background: #F4F4EF; font-family: Onest, sans-serif; color: #17181C">
+<div style="padding: 54px 16px 30px; display: flex; flex-direction: column; gap: 12px">
+<header style="display: flex; align-items: center; justify-content: space-between">
+<a href="Owner-Mobile.dc.html" aria-label="Закрыть" style="width: 44px; height: 44px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;fill:none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 700">Настройки списка</h1>
+<button type="button" style="height: 44px; padding: 0 16px; border: none; border-radius: 999px; background: #17181C; color: #FFFFFF; font-family: Onest, sans-serif; font-size: 15px; font-weight: 700; cursor: pointer">Готово</button>
+</header>
+<p style="margin: 0 4px; font-size: 12px; color: #5E6066">Название, дата, иконка и обложка — выше, как на 2.15</p>
+
+<section aria-labelledby="acc" style="background: #FFFFFF; border-radius: 22px; padding: 6px 16px 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; gap: 12px">
+<span id="acc" style="font-size: 16px; font-weight: 700">Доступ по ссылке</span>
+<button type="button" role="switch" aria-checked="true" aria-labelledby="acc" style="flex: none; width: 52px; height: 32px; border: none; border-radius: 999px; background: #C8F56A; padding: 3px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 999px; background: #17181C"></span></button>
+</div>
+<div style="display: flex; gap: 8px">
+<span style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; background: #F4F4EF; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">mewish.app/l/novyi-god-vitaliy</span>
+<button type="button" style="flex: none; height: 44px; padding: 0 14px; border: none; border-radius: 12px; background: #17181C; color: #FFFFFF; font-family: Onest, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer">Скопировать</button>
+</div>
+<span style="font-size: 13px; line-height: 1.4; color: #5E6066">Список увидит любой, у кого есть ссылка. Купленное и подаренное гости не видят.</span>
+</section>
+
+<section aria-labelledby="bk" style="background: #FFFFFF; border-radius: 22px; padding: 6px 16px 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 56px; gap: 12px">
+<span style="display: flex; flex-direction: column; gap: 2px"><span id="bk" style="font-size: 16px; font-weight: 700">Бронирование</span><span style="font-size: 13px; color: #5E6066">Все видят, что подарок уже занят</span></span>
+<button type="button" role="switch" aria-checked="{{bkSel}}" aria-labelledby="bk" style="flex: none; width: 52px; height: 32px; border: none; border-radius: 999px; background: {{bkBg}}; padding: 3px; display: flex; justify-content: {{bkJust}}; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 999px; background: {{bkKnob}}; box-shadow: 0 1px 3px rgba(23, 24, 28, 0.2)"></span></button>
+</div>
+</section>
+
+<section aria-labelledby="gv" style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; flex-direction: column; gap: 2px; padding: 0 2px 4px"><span id="gv" style="font-size: 16px; font-weight: 700">Что видят гости</span><span style="font-size: 13px; color: #5E6066">Показывать ли имя того, кто забронировал</span></span>
+<div role="radiogroup" aria-labelledby="gv" style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{m.sel}}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; border: none; border-radius: 14px; padding: 6px 10px; background: {{m.bg}}; font-family: Onest, sans-serif; color: #17181C; cursor: pointer; text-align: left"><span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 999px; border: {{m.ring}}; background: #FFFFFF"></span><span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: {{m.w}}">{{m.t}}</span><span style="font-size: 12px; color: #5E6066">{{m.s}}</span></span></button></sc-for>
+</div>
+</section>
+
+<section aria-labelledby="me" style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<span id="me" style="font-size: 16px; font-weight: 700; padding: 0 2px">Что вижу я</span>
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 16px; background: #F7F5FF">
+<span style="display: flex; flex-direction: column; gap: 4px"><span id="sp" style="font-size: 15px; font-weight: 700">Сюрприз — не показывать мне, кто что забронировал</span><span style="font-size: 13px; line-height: 1.4; color: #3B3A55">Вы увидите только, что подарок занят. Гости по-прежнему видят имена друг друга. Удобно для своего дня рождения.</span></span>
+<button type="button" role="switch" aria-checked="{{surSel}}" aria-labelledby="sp" style="flex: none; width: 52px; height: 32px; border: none; border-radius: 999px; background: {{surBg}}; padding: 3px; display: flex; justify-content: {{surJust}}; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 999px; background: {{surKnob}}; box-shadow: 0 1px 3px rgba(23, 24, 28, 0.2)"></span></button>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"surprise":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sur = !!this.props.surprise;
+    const modes = [
+      ['Даритель выбирает', 'С именем или анонимно — как захочет'],
+      ['Только с именем', 'Все видят, кто что дарит'],
+      ['Только анонимно', 'Имён не видит никто, и вы тоже']
+    ].map((m, i) => ({ t: m[0], s: m[1], sel: i === 0 ? 'true' : 'false', bg: i === 0 ? '#F4F4EF' : 'transparent', w: i === 0 ? 700 : 500, ring: i === 0 ? '6px solid #17181C' : '1.5px solid #C9C8C2' }));
+    return {
+      modes,
+      bkSel: 'true', bkBg: '#C8F56A', bkJust: 'flex-end', bkKnob: '#17181C',
+      surSel: sur ? 'true' : 'false', surBg: sur ? '#C8F56A' : '#E2E1DB', surJust: sur ? 'flex-end' : 'flex-start', surKnob: sur ? '#17181C' : '#FFFFFF'
+    };
+  }
+}
+</script>
+</body>
+</html>

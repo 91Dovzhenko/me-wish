@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Гостевая страница списка — телефон</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&amp;family=Unbounded:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; background: #F4F4EF; font-family: Onest, sans-serif; color: #17181C">
+
+<sc-if value="{{available}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 54px 16px 40px; display: flex; flex-direction: column; gap: 12px">
+<header style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 4px">
+<span style="font-family: Unbounded, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: -0.02em">ME:WISH</span>
+<span style="font-size: 12px; color: #5E6066">Вишлист</span>
+</header>
+
+<sc-if value="{{personal}}"><div style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: #EEE9FF"><svg width="18" height="18" viewBox="0 0 24 24" style="flex: none; margin-top: 1px; stroke:#4B3BC4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"></path></svg><span style="font-size: 13px; line-height: 1.4; color: #2E2580">Это ваша личная ссылка. Здесь видно, что вы забронировали, — можно отменить или выбрать другое.</span></div></sc-if>
+
+<section style="background: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5E6066"><dc-import name="Avatar" who="vitaly" size="24" hint-size="24px,24px"></dc-import>Список Виталия</div>
+<div style="display: flex; align-items: center; gap: 10px"><dc-import name="ListIcon" kind="gift" color="peach" size="18" box="36" hint-size="36px,36px"></dc-import><h1 style="margin: 0; font-family: Unbounded, sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -0.03em">Новый год</h1></div>
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5E6066">Буду рад любому подарку из списка. Бронируйте, чтобы не совпасть с другими.</p>
+<span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px; background: #F4F4EF; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>31 декабря</span>
+</section>
+
+<sc-if value="{{notEmpty}}" hint-placeholder-val="{{ true }}">
+<div role="tablist" aria-label="Фильтр" style="display: flex; gap: 8px">
+<button type="button" role="tab" aria-selected="{{allSel}}" style="height: 40px; border: none; border-radius: 999px; padding: 0 14px; background: {{allBg}}; color: {{allFg}}; font-family: Onest, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap">Все · 6</button>
+<button type="button" role="tab" aria-selected="{{mineSel}}" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; border: none; border-radius: 999px; padding: 0 14px; background: {{mineBg}}; color: {{mineFg}}; font-family: Onest, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap">Мои брони · 1</button>
+<span style="margin-left: auto; align-self: center; font-size: 12px; color: #5E6066">3 свободно из 6</span>
+</div>
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<sc-for list="{{cols}}" as="col" hint-placeholder-count="2"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{col.items}}" as="w" hint-placeholder-count="2"><dc-import name="BookCard" title="{{w.title}}" price="{{w.price}}" p="{{w.p}}" level="{{w.level}}" book="{{w.book}}" who="{{w.who}}" guest="{{ true }}" href="{{w.href}}" hint-size="100%,290px"></dc-import></sc-for>
+</div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{empty}}"><div style="margin-top: 36px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 24px"><span style="width: 76px; height: 76px; border-radius: 26px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><dc-import name="ListIcon" kind="gift" color="peach" size="26" box="52" hint-size="52px,52px"></dc-import></span><span style="font-size: 19px; font-weight: 700">Все желания уже исполнены</span><span style="font-size: 14px; color: #5E6066; line-height: 1.45">Загляните позже — Виталий может добавить новые.</span></div></sc-if>
+
+<p style="margin: 8px 0 0; text-align: center; font-size: 12px; color: #6B6D73">Сделано в <a href="Main.dc.html" style="color: #17181C; font-weight: 600">ME:WISH</a> — вишлисты с бронированием</p>
+</div>
+</sc-if>
+
+<sc-if value="{{unavailable}}"><div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center">
+<span style="width: 84px; height: 84px; border-radius: 28px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" style="stroke:#8E78FF;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Список недоступен</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #5E6066; max-width: 290px">Возможно, владелец закрыл доступ или ссылка устарела. Попросите прислать её ещё раз.</p>
+<p style="margin: 18px 0 0; font-size: 12px; color: #6B6D73">ME:WISH — вишлисты с бронированием</p>
+</div></sc-if>
+
+<sc-if value="{{dark}}"><div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(23, 24, 28, 0.35)"></div></sc-if>
+
+<sc-if value="{{showCard}}">
+<section role="dialog" aria-label="Желание" style="position: absolute; left: 0; right: 0; top: 48px; bottom: 0; background: #FFFFFF; border-radius: 32px 32px 0 0; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; z-index: 2; left: 50%; top: 10px; margin-left: -20px; width: 40px; height: 5px; border-radius: 999px; background: #D9D8D2"></div>
+<div style="padding: 24px 20px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; width: 270px; align-self: center">
+<dc-import name="Photo" p="{{c.p}}" radius="24" dim="{{c.dim}}" hint-size="270px,270px"></dc-import>
+<a href="Guest-Mobile.dc.html" aria-label="Закрыть" style="position: absolute; left: -30px; top: -8px; width: 44px; height: 44px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(23, 24, 28, 0.14)"><svg width="16" height="16" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;fill:none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+<h1 style="margin: 2px 0 0; font-size: 20px; font-weight: 700; line-height: 1.28">{{c.title}}</h1>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: -4px">
+<span style="font-family: Unbounded, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap">{{c.price}}</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap"><dc-import name="Hearts" level="{{c.level}}" size="14" gap="0" hint-size="70px,14px"></dc-import><span style="font-size: 14px; font-weight: 600; color: #4B3BC4">{{c.levelLabel}}</span></span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical">{{c.desc}}</p>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 30px; background: #FFFFFF; box-shadow: 0 -1px 0 #EEEDE8; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{cardBooked}}"><div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #F4F4EF"><svg width="18" height="18" viewBox="0 0 24 24" style="flex: none; stroke:#5E6066;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Забронировано · Бабушка Таня</span><span style="font-size: 13px; color: #5E6066">Выберите другой подарок</span></span></div></sc-if>
+<sc-if value="{{cardMine}}"><div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #F1F8DE"><span style="flex: none; width: 24px; height: 24px; border-radius: 999px; background: #C8F56A; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span style="font-size: 15px; font-weight: 700">Вы забронировали этот подарок</span></div></sc-if>
+<div style="display: flex; gap: 10px">
+<sc-if value="{{cardFree}}"><a href="Guest-Mobile-Form.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border-radius: 18px; background: #C8F56A; color: #17181C; text-decoration: none; font-size: 17px; font-weight: 700">Забронировать</a></sc-if>
+<sc-if value="{{cardBooked}}"><button type="button" disabled style="flex: 1; height: 56px; border: none; border-radius: 18px; background: #EEEDE8; color: #6B6D73; font-family: Onest, sans-serif; font-size: 17px; font-weight: 700">Забронировать</button></sc-if>
+<sc-if value="{{cardMine}}"><a href="Guest-Mobile-Cancel.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; box-sizing: border-box; border-radius: 18px; border: 1.5px solid #E2E1DB; background: #FFFFFF; color: #17181C; text-decoration: none; font-size: 17px; font-weight: 700">Отменить бронь</a></sc-if>
+<sc-if value="{{shopIcon}}"><a href="https://market.yandex.ru/" aria-label="Перейти в магазин" style="flex: none; width: 56px; height: 56px; box-sizing: border-box; border-radius: 18px; border: 1.5px solid #E2E1DB; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a></sc-if>
+<sc-if value="{{shopText}}"><a href="https://market.yandex.ru/" style="flex: none; display: flex; align-items: center; gap: 6px; height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 18px; border: 1.5px solid #E2E1DB; color: #17181C; text-decoration: none; font-size: 15px; font-weight: 700; white-space: nowrap">В магазин<svg width="16" height="16" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a></sc-if>
+</div>
+<sc-if value="{{shopLink}}"><a href="https://market.yandex.ru/" style="align-self: center; display: inline-flex; align-items: center; gap: 6px; height: 36px; color: #17181C; text-decoration: none; font-size: 15px; font-weight: 600">Посмотреть в магазине<svg width="16" height="16" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a></sc-if>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showForm}}">
+<section role="dialog" aria-label="Забронировать подарок" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 28px 28px 0 0; padding: 10px 20px 30px; display: flex; flex-direction: column; gap: 14px">
+<div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 999px; background: #D9D8D2"></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 19px; font-weight: 700">Забронировать подарок</h2><a href="Guest-Mobile-Card.dc.html" aria-label="Закрыть" style="width: 44px; height: 44px; margin-right: -8px; border-radius: 999px; background: #F4F4EF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;fill:none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 18px; background: #F4F4EF"><div style="width: 56px; flex: none"><dc-import name="Photo" p="p1" radius="12" hint-size="56px,56px"></dc-import></div><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">Штатив K&amp;F Concept K254A7 с видеоголовой FH-03</span><span style="font-size: 14px; font-weight: 700">11 990 ₽</span></span></div>
+
+<sc-if value="{{formOk}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="gname" style="font-size: 13px; font-weight: 600; color: #5E6066">Ваше имя</label>
+<input id="gname" type="text" value="Бабушка Таня" style="height: 52px; box-sizing: border-box; border: 1.5px solid #17181C; border-radius: 14px; padding: 0 14px; font-family: Onest, sans-serif; font-size: 16px; color: #17181C; outline: none">
+<span style="font-size: 12px; color: #5E6066">Запомнили с прошлой брони на этом телефоне</span>
+</div>
+<div role="radiogroup" aria-label="Как показать бронь" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: #F4F4EF">
+<button type="button" role="radio" aria-checked="true" style="height: 44px; border: none; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(23, 24, 28, 0.12); font-family: Onest, sans-serif; font-size: 14px; font-weight: 700; color: #17181C; cursor: pointer">Показать имя</button>
+<button type="button" role="radio" aria-checked="false" style="height: 44px; border: none; border-radius: 12px; background: transparent; font-family: Onest, sans-serif; font-size: 14px; font-weight: 600; color: #5E6066; cursor: pointer">Анонимно</button>
+</div>
+<p style="margin: -4px 2px 0; font-size: 13px; line-height: 1.4; color: #5E6066">Имя увидят другие гости — так никто не подарит то же самое.</p>
+<a href="Guest-Mobile-Done.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 18px; background: #C8F56A; color: #17181C; text-decoration: none; font-size: 17px; font-weight: 700">Забронировать</a>
+</sc-if>
+
+<sc-if value="{{formTaken}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 10px 10px 4px">
+<span style="width: 56px; height: 56px; border-radius: 999px; background: #FFF1E8; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" style="stroke:#C2551B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg></span>
+<span style="font-size: 18px; font-weight: 700">Это уже забронировали</span>
+<span style="font-size: 14px; line-height: 1.45; color: #5E6066">Пока вы выбирали, подарок успел забронировать другой гость. Выберите что-нибудь ещё.</span>
+</div>
+<a href="Guest-Mobile.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 18px; background: #17181C; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 700">К списку</a>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{showDone}}">
+<section role="dialog" aria-label="Бронь создана" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 28px 28px 0 0; padding: 10px 20px 30px; display: flex; flex-direction: column; gap: 14px">
+<div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 999px; background: #D9D8D2"></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding-top: 6px">
+<span style="width: 60px; height: 60px; border-radius: 999px; background: #C8F56A; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+<h2 style="margin: 0; font-size: 21px; font-weight: 700">Готово, подарок за вами</h2>
+<span style="font-size: 14px; color: #5E6066">Штатив K&amp;F Concept K254A7 · 11 990 ₽</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: #F7F5FF; border: 1.5px solid #E4DEFF">
+<span style="font-size: 15px; font-weight: 700">Сохраните личную ссылку</span>
+<span style="font-size: 13px; line-height: 1.45; color: #3B3A55">По ней можно отменить или поменять бронь с любого устройства. Ссылка только ваша — не пересылайте её.</span>
+<div style="display: flex; gap: 8px; align-items: center">
+<span style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; background: #FFFFFF; font-size: 13px; color: #5E6066; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">mewish.app/b/x7Kp2mQ9…</span>
+<button type="button" style="flex: none; height: 44px; padding: 0 14px; border: none; border-radius: 12px; background: #17181C; color: #FFFFFF; font-family: Onest, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer">Скопировать</button>
+</div>
+</div>
+<a href="Guest-Mobile.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 18px; background: #F4F4EF; color: #17181C; text-decoration: none; font-size: 17px; font-weight: 700">Вернуться к списку</a>
+</section>
+</sc-if>
+
+<sc-if value="{{showCancel}}"><div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(23, 24, 28, 0.4)"></div><div style="position: absolute; left: 24px; right: 24px; top: 300px"><dc-import name="Dialog" title="Отменить бронь?" body="Штатив K&amp;F Concept K234A0 снова станет свободным, его сможет забронировать кто-то другой." primary="Отменить бронь" secondary="Оставить" hint-size="342px,220px"></dc-import></div></sc-if>
+
+<sc-if value="{{hasToast}}"><div style="position: absolute; left: 16px; right: 16px; bottom: 34px"><dc-import name="Toast" text="{{toast}}" hint-size="100%,52px"></dc-import></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"overlay":{"editor":"enum","options":["none","free","booked","mine","form","taken","done","cancel"],"default":"none"},"mode":{"editor":"enum","options":["link","personal"],"default":"link"},"state":{"editor":"enum","options":["normal","empty","unavailable"],"default":"normal"},"toast":{"editor":"text","default":""},"shop":{"editor":"enum","options":["icon","text","link"],"default":"text"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ov = this.props.overlay ?? 'none';
+    const mode = this.props.mode ?? 'link';
+    const st = this.props.state ?? 'normal';
+    const labels = { 1: 'Можно и без', 2: 'Было бы неплохо', 3: 'Хочу', 4: 'Очень хочу', 5: 'Мечта' };
+    const all = [
+      { title: 'Штатив K&F Concept K254A7 с видеоголовой FH-03', price: '11 990 ₽', p: 'p1', level: 5, book: 'free', who: '', href: 'Guest-Mobile-Card.dc.html' },
+      { title: 'Клетка SmallRig 3538B для Sony ZV-E10', price: '4 990 ₽', p: 'p3', level: 4, book: 'booked', who: 'Бабушка Таня', href: 'Guest-Mobile-Booked.dc.html' },
+      { title: 'Штатив K&F Concept K234A0 с шаровой головой', price: '6 490 ₽', p: 'p6', level: 4, book: 'mine', who: '', href: 'Guest-Mobile-Mine.dc.html' },
+      { title: 'Солнцезащитные очки AH MEE, чёрные', price: '1 290 ₽', p: 'p2', level: 3, book: 'booked', who: 'Анонимно', href: 'Guest-Mobile-Booked.dc.html' },
+      { title: 'Карабины алюминиевые, 5 шт.', price: '349 ₽', p: 'p5', level: 3, book: 'free', who: '', href: 'Guest-Mobile-Card.dc.html' },
+      { title: 'Очки квадратные, голубая оправа', price: '990 ₽', p: 'p4', level: 2, book: 'free', who: '', href: 'Guest-Mobile-Card.dc.html' }
+    ];
+    const personal = mode === 'personal';
+    const cards = {
+      free: { p: 'p1', title: 'Штатив K&F Concept K254A7 с видеоголовой FH-03', price: '11 990 ₽', level: 5, desc: 'Нужен именно с видеоголовой — для съёмки роликов. Высота до 1,8 м, чтобы снимать стоя.', dim: false },
+      booked: { p: 'p3', title: 'Клетка SmallRig 3538B для Sony ZV-E10', price: '4 990 ₽', level: 4, desc: 'С боковой рукояткой и холодным башмаком для микрофона.', dim: true },
+      mine: { p: 'p6', title: 'Штатив K&F Concept K234A0 с шаровой головой', price: '6 490 ₽', level: 4, desc: 'Лёгкий, для поездок. Подойдёт любой цвет.', dim: false }
+    };
+    const c = cards[ov] ?? cards.free;
+    c.levelLabel = labels[c.level];
+    const isCard = ['free', 'booked', 'mine'].includes(ov);
+    return {
+      available: st !== 'unavailable', unavailable: st === 'unavailable',
+      empty: st === 'empty', notEmpty: st === 'normal',
+      personal,
+      cols: [0, 1].map((k) => ({ items: (personal ? all.filter((w) => w.book === 'mine') : all).filter((w, i) => i % 2 === k) })),
+      allSel: personal ? 'false' : 'true', mineSel: personal ? 'true' : 'false',
+      allBg: personal ? '#FFFFFF' : '#17181C', allFg: personal ? '#17181C' : '#FFFFFF',
+      mineBg: personal ? '#17181C' : '#FFFFFF', mineFg: personal ? '#FFFFFF' : '#17181C',
+      dark: ov !== 'none',
+      showCard: isCard || ov === 'cancel', c: ov === 'cancel' ? Object.assign({}, cards.mine, { levelLabel: labels[4] }) : c,
+      cardFree: ov === 'free', cardBooked: ov === 'booked', cardMine: ov === 'mine' || ov === 'cancel',
+      showForm: ov === 'form' || ov === 'taken', formOk: ov === 'form', formTaken: ov === 'taken',
+      showDone: ov === 'done', showCancel: ov === 'cancel',
+      shopIcon: (this.props.shop ?? 'text') === 'icon', shopText: (this.props.shop ?? 'text') === 'text', shopLink: (this.props.shop ?? 'text') === 'link',
+      toast: this.props.toast ?? '', hasToast: (this.props.toast ?? '') !== ''
+    };
+  }
+}
+</script>
+</body>
+</html>

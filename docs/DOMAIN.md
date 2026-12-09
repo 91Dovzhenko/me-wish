@@ -42,7 +42,7 @@ active ──бронь──▶ booked ──отмечено владельц�
 
 ### List
 `id, title, description?, event_date?, icon, color, cover_mode (collage|icon), created_by, created_at, updated_at` — этап 1 (иконка и цвет — D-075, обложка — D-095).
-Позже: `voting_enabled` [Э2], `visibility (private|link), public_slug?, booking_enabled, anonymity_mode (choice|anonymous_only|open_only)` [Э4], `archived_at?` [Э5].
+Позже: `voting_enabled` [Э2], `visibility (private|link), public_slug?, booking_enabled, anonymity_mode (choice|anonymous_only|open_only), surprise (bool, по умолчанию false — D-131)` [Э3, D-124], `archived_at?` [Э5].
 
 ### ListMember
 `list_id, user_id, role (editor|viewer), added_at`
@@ -92,7 +92,7 @@ active ──бронь──▶ booked ──отмечено владельц�
 
 ## 5. Видимость данных брони
 
-- `display_name` открытой брони виден всем, кто видит список.
+- `display_name` открытой брони виден всем, кто видит список, **кроме редакторов списка с `surprise = true`** — им отдаётся только факт брони (D-131).
 - Для анонимной брони наружу отдаётся только «Анонимно».
 - Email, `chat_id`, `guest_id`, `booker_user_id` анонимной брони **никогда не отдаются** никому, кроме самого дарителя. Для открытой брони контакты тоже не отдаются (только имя).
 - Гость видит, какие брони «его», только по своему токену.
@@ -102,5 +102,6 @@ active ──бронь──▶ booked ──отмечено владельц�
 - У Wish не больше одной активной брони.
 - Нельзя забронировать Wish в статусе `purchased`/`gifted`.
 - Нельзя забронировать в списке с `booking_enabled = false`.
+- Удаление желания в корзину, «Куплено» и снятие брони редактором переводят активную бронь в `cancelled`; «Подарили» — в `fulfilled` (D-132, D-133).
 - Голоса доступны только при `voting_enabled = true`; при выключении голоса сохраняются, но не показываются.
 - Сумма списка = сумма `price` по ListItem без `deleted_at`, статус не завершён.

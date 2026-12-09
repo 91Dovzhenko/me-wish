@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карточка с бронью</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&amp;family=Unbounded:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<a href="{{href}}" style="display: flex; flex-direction: column; gap: 8px; width: 100%; box-sizing: border-box; background: #FFFFFF; border-radius: 20px; padding: 6px 6px 10px; text-decoration: none; color: #17181C; font-family: Onest, sans-serif">
+<div style="position: relative">
+<dc-import name="Photo" p="{{p}}" radius="15" dim="{{dim}}" hint-size="100%,170px"></dc-import>
+<sc-if value="{{hot}}"><span style="position: absolute; left: 6px; top: 6px; white-space: nowrap; background: #C8F56A; color: #17181C; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px">{{levelLabel}}</span></sc-if>
+<sc-if value="{{isBooked}}"><span style="position: absolute; left: 6px; bottom: 6px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; background: #17181C; color: #FFFFFF; font-size: 11px; font-weight: 700; padding: 4px 9px 4px 7px; border-radius: 999px"><svg width="11" height="11" viewBox="0 0 24 24" style="stroke:#B9A8FF;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Забронировано</span></sc-if>
+<sc-if value="{{isMine}}"><span style="position: absolute; left: 6px; bottom: 6px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; background: #C8F56A; color: #17181C; font-size: 11px; font-weight: 700; padding: 4px 9px 4px 7px; border-radius: 999px"><svg width="11" height="11" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Вы забронировали</span></sc-if>
+</div>
+<div style="padding: 0 6px; display: flex; flex-direction: column; gap: 3px; opacity: {{textOpacity}}">
+<span style="font-size: 16px; font-weight: 700; letter-spacing: -0.01em">{{price}}</span>
+<span style="font-size: 13px; line-height: 1.3; min-height: 2.6em; max-height: 2.6em; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{title}}</span>
+<span style="margin-top: 2px"><dc-import name="Hearts" level="{{level}}" size="11" gap="0" hint-size="55px,11px"></dc-import></span>
+</div>
+<sc-if value="{{hasWho}}"><span style="padding: 0 6px; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #4B3BC4; white-space: nowrap; overflow: hidden"><svg width="12" height="12" viewBox="0 0 24 24" style="flex: none; stroke:#4B3BC4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>{{who}}</span></sc-if>
+</a>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":"Клетка SmallRig 3538B для Sony ZV-E10"},"price":{"editor":"text","default":"4 990 ₽"},"p":{"editor":"enum","options":["p1","p2","p3","p4","p5","p6",""],"default":"p3"},"level":{"editor":"int","min":1,"max":5,"default":4},"book":{"editor":"enum","options":["free","booked","mine"],"default":"booked"},"who":{"editor":"text","default":"Бабушка Таня"},"guest":{"editor":"boolean","default":true},"href":{"editor":"text","default":"Guest-Mobile-Booked.dc.html"},"$preview":{"width":180,"height":300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const labels = { 1: 'Можно и без', 2: 'Было бы неплохо', 3: 'Хочу', 4: 'Очень хочу', 5: 'Мечта' };
+    const level = this.props.level ?? 4;
+    const book = this.props.book ?? 'booked';
+    const guest = this.props.guest ?? true;
+    const who = this.props.who ?? 'Бабушка Таня';
+    const booked = book === 'booked';
+    return {
+      title: this.props.title ?? 'Клетка SmallRig 3538B для Sony ZV-E10',
+      price: this.props.price ?? '4 990 ₽',
+      p: this.props.p ?? 'p3',
+      level, levelLabel: labels[level], hot: level >= 4 && book === 'free',
+      isBooked: booked, isMine: book === 'mine',
+      dim: guest && booked,
+      textOpacity: guest && booked ? 0.6 : 1,
+      who, hasWho: booked && who !== '',
+      href: this.props.href ?? 'Guest-Mobile-Booked.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>
