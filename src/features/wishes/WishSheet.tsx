@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 import Avatar from '../../components/Avatar.tsx'
 import AvatarStack from '../../components/AvatarStack.tsx'
+import Dialog from '../../components/Dialog.tsx'
 import Hearts from '../../components/Hearts.tsx'
 import {
   ArrowRightIcon,
@@ -17,7 +18,7 @@ import {
 import ListIcon from '../../components/ListIcon.tsx'
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from '../../components/Menu.tsx'
 import { SAVE_ERROR, useToast } from '../../components/Toast.tsx'
-import { PhotoSquare } from '../../components/WishCard.tsx'
+import { LockIcon, PhotoSquare } from '../../components/WishCard.tsx'
 import {
   isDone,
   useAppData,
@@ -29,6 +30,8 @@ import { useIsDesktop } from '../../hooks/useIsDesktop.ts'
 import { formatAddedDate, formatRub, wishCount } from '../../lib/format.ts'
 import { AVATAR_BUCKET, usePhotoUrls } from '../../lib/photos.ts'
 import { PRIORITY_LABELS, priorityLabel } from '../../lib/priority.ts'
+import { BookForm, DoneSheet, type FormState } from '../guest/GuestSheets.tsx'
+import { bookingWho } from './booking.ts'
 import WishForm from './WishForm.tsx'
 
 // Открытая карточка желания (D-067, D-068, D-087):
@@ -48,6 +51,10 @@ function statusLabel(s: WishStatus) {
 
 type Overlay = 'menu' | 'priority' | 'status' | 'move' | null
 
+/** Подтверждения: снять бронь (0.21), удалить забронированное (0.22), «Куплено» на забронированном (0.23),
+ *  отменить свою бронь (как у гостя, 0.8). */
+type Ask = 'unbook' | 'delete' | 'bought' | 'cancel' | null
+
 type Props = {
   item: WishItem
   list: ListSummary
@@ -61,6 +68,9 @@ export default function WishSheet({ item, list, onClose }: Props) {
   const isDesktop = useIsDesktop()
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [editing, setEditing] = useState<{ focusPrice: boolean } | null>(null)
+  const [ask, setAsk] = useState<Ask>(null)
+  const [bookForm, setBookForm] = useState<FormState | null>(null)
+  const [booked, setBooked] = useState(false)
   const urls = usePhotoUrls([item.imagePath])
   const photoUrl = item.imagePath ? urls[item.imagePath] : null
   const done = isDone(item.status)
@@ -109,12 +119,23 @@ export default function WishSheet({ item, list, onClose }: Props) {
 
   const failed = () => toast({ text: SAVE_ERROR, kind: 'error' })
 
+  const isBooked = item.status === 'booked'
+
   const choosePriority = (n: number) => {
     setOverlay(null)
     if (n !== item.priority) data.setPriority(item.itemId, n).catch(failed)
   }
   const chooseStatus = (s: WishStatus) => {
     setOverlay(null)
+    if (isBooked) {
+      // «Забронировано» показано как «В желаниях» (п. 7 ТЗ) — выбор того же ничего не меняет
+      if (s === 'active') return
+      // «Куплено» на забронированном — с предупреждением (D-021, 0.23); «Подарили» — сразу, бронь закроется
+      if (s === 'purchased') {
+        setAsk('bought')
+        return
+      }
+    }
     if (s !== item.status) data.setStatus(item.itemId, s).catch(failed)
   }
 
@@ -131,6 +152,12 @@ export default function WishSheet({ item, list, onClose }: Props) {
   }
 
   const remove = () => {
+    setOverlay(null)
+    if (isBooked) {
+      // забронированное — сначала предупреждение (0.22); бронь снимется, поэтому без «Отменить»
+      setAsk('delete')
+      return
+    }
     onClose()
     const trashing = data.trashItem(item.itemId)
     trashing.catch(() =>
@@ -148,6 +175,67 @@ export default function WishSheet({ item, list, onClose }: Props) {
         },
       },
     })
+  }
+
+  const confirmDelete = () => {
+    setAsk(null)
+    onClose()
+    data
+      .trashItem(item.itemId)
+      .catch(() => toast({ text: 'Не получилось удалить — проверьте интернет', kind: 'error' }))
+    toast({ text: 'Удалено' })
+  }
+
+  const confirmUnbook = () => {
+    setAsk(null)
+    toast({ text: 'Бронь снята' })
+    data.unbook(item.itemId).catch(failed)
+  }
+
+  const confirmBought = () => {
+    setAsk(null)
+    data.setStatus(item.itemId, 'purchased').catch(failed)
+  }
+
+  const confirmCancel = () => {
+    setAsk(null)
+    toast({ text: 'Бронь отменена' })
+    data.memberCancel(item.itemId).catch(failed)
+  }
+
+  const startBook = () => {
+    setOverlay(null)
+    setBookForm({ step: 'form', sending: false, error: '' })
+  }
+
+  const submitBook = (_name: string | null, anonymous: boolean) => {
+    setBookForm({ step: 'form', sending: true, error: '' })
+    data
+      .memberBook(item.itemId, anonymous)
+      .then((r) => {
+        if (r === 'ok') {
+          setBookForm(null)
+          setBooked(true)
+        } else if (r === 'taken') setBookForm({ step: 'taken' })
+        else
+          setBookForm({
+            step: 'form',
+            sending: false,
+            error:
+              r === 'disabled'
+                ? 'Бронирование в этом списке выключено'
+                : r === 'gone'
+                  ? 'Этот подарок уже нельзя забронировать'
+                  : 'Нет доступа к этому списку',
+          })
+      })
+      .catch(() =>
+        setBookForm({
+          step: 'form',
+          sending: false,
+          error: 'Не получилось забронировать — проверьте интернет',
+        }),
+      )
   }
 
   const openEdit = (focusPrice = false) => {
@@ -168,7 +256,17 @@ export default function WishSheet({ item, list, onClose }: Props) {
     openEdit,
     remove,
     canEdit,
+    onUnbook: () => {
+      setOverlay(null)
+      setAsk('unbook')
+    },
+    onBook: startBook,
+    onCancelMine: () => setAsk('cancel'),
   }
+
+  const b = item.booking
+  const who = bookingWho(b)
+  const target = { title: item.title, price: item.price, photo: photoUrl ?? null }
 
   return (
     <>
@@ -181,6 +279,77 @@ export default function WishSheet({ item, list, onClose }: Props) {
           isDesktop={isDesktop}
           onPick={moveTo}
           onClose={() => setOverlay(null)}
+        />
+      ) : null}
+
+      {ask === 'unbook' && canEdit ? (
+        <Dialog
+          title="Снять бронь?"
+          body="Подарок снова станет свободным. Уведомления пока нет — предупредите дарителя сами."
+          primary="Снять бронь"
+          secondary="Отмена"
+          onPrimary={confirmUnbook}
+          onSecondary={() => setAsk(null)}
+        />
+      ) : null}
+      {ask === 'delete' && canEdit ? (
+        <Dialog
+          title="Желание забронировано"
+          body={
+            who && who !== 'Анонимно'
+              ? `Бронь: ${who}. После удаления бронь снимется.`
+              : 'Его уже кто-то забронировал. После удаления бронь снимется.'
+          }
+          primary="Удалить"
+          secondary="Отмена"
+          onPrimary={confirmDelete}
+          onSecondary={() => setAsk(null)}
+        />
+      ) : null}
+      {ask === 'bought' && canEdit ? (
+        <Dialog
+          title="Уже забронировано"
+          body="Точно купили сами? Бронь снимется — предупредите дарителя, чтобы он не купил то же самое."
+          primary="Купили сами"
+          secondary="Отмена"
+          danger={false}
+          onPrimary={confirmBought}
+          onSecondary={() => setAsk(null)}
+        />
+      ) : null}
+      {ask === 'cancel' ? (
+        <Dialog
+          title="Отменить бронь?"
+          body={`${item.title} снова станет свободным, его сможет забронировать кто-то другой.`}
+          primary="Отменить бронь"
+          secondary="Оставить"
+          onPrimary={confirmCancel}
+          onSecondary={() => setAsk(null)}
+        />
+      ) : null}
+
+      {bookForm && data.status === 'ready' ? (
+        <BookForm
+          wish={target}
+          mode={list.anonymityMode}
+          initialName=""
+          profileName={data.profile.displayName || 'Участник'}
+          state={bookForm}
+          onSubmit={submitBook}
+          onClose={() => setBookForm(null)}
+          onBackToList={() => {
+            setBookForm(null)
+            onClose()
+          }}
+        />
+      ) : null}
+      {booked ? (
+        <DoneSheet
+          wish={target}
+          onClose={() => {
+            setBooked(false)
+            onClose()
+          }}
         />
       ) : null}
 
@@ -231,6 +400,9 @@ type ViewProps = {
   openEdit: (focusPrice?: boolean) => void
   remove: () => void
   canEdit: boolean
+  onUnbook: () => void
+  onBook: () => void
+  onCancelMine: () => void
 }
 
 // ─── Телефон: шторка ─────────────────────────────────────────
@@ -238,6 +410,8 @@ type ViewProps = {
 function MobileCard(p: ViewProps) {
   const { item, overlay, setOverlay } = p
   const hasLink = !!item.sourceUrl
+  const viewerBooking = !p.canEdit && hasBookingUi(p)
+  const hasBar = hasLink || viewerBooking
   return createPortal(
     <div className="fixed inset-0 z-40">
       <div
@@ -257,7 +431,7 @@ function MobileCard(p: ViewProps) {
         />
         <div
           className={`flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-5 pt-6 ${
-            hasLink ? 'pb-8' : 'pb-[calc(env(safe-area-inset-bottom)+30px)]'
+            hasBar ? 'pb-8' : 'pb-[calc(env(safe-area-inset-bottom)+30px)]'
           }`}
         >
           <div className="relative w-[300px] max-w-[calc(100%-32px)] flex-none self-center">
@@ -278,6 +452,7 @@ function MobileCard(p: ViewProps) {
                 setOpen={(v) => setOverlay(v ? 'menu' : null)}
                 onEdit={() => p.openEdit()}
                 onMove={() => setOverlay('move')}
+                onUnbook={item.status === 'booked' ? p.onUnbook : undefined}
                 onDelete={p.remove}
                 buttonClassName="absolute -top-2 -right-4 shadow-photo"
                 idleBg="bg-surface"
@@ -293,16 +468,20 @@ function MobileCard(p: ViewProps) {
 
           <PriceRow {...p} large={false} />
 
+          {p.canEdit ? <EditorBookingInfo {...p} /> : null}
+
           {item.description ? <Description text={item.description} /> : null}
 
           <StatusField {...p} inline />
 
+          {p.canEdit ? <EditorBookingActions {...p} /> : null}
+
           <InfoLine item={item} list={p.list} canEdit={p.canEdit} />
         </div>
 
-        {hasLink ? (
-          <div className="flex-none bg-surface px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-[0_-1px_0_var(--divider)]">
-            <ShopButton url={item.sourceUrl!} />
+        {hasBar ? (
+          <div className="flex flex-none flex-col gap-2.5 bg-surface px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-[0_-1px_0_var(--divider)]">
+            {viewerBooking ? <ViewerBooking {...p} /> : <ShopButton url={item.sourceUrl!} />}
           </div>
         ) : null}
       </section>
@@ -342,6 +521,7 @@ function DesktopCard(p: ViewProps) {
                 setOpen={(v) => setOverlay(v ? 'menu' : null)}
                 onEdit={() => p.openEdit()}
                 onMove={() => setOverlay('move')}
+                onUnbook={item.status === 'booked' ? p.onUnbook : undefined}
                 onDelete={p.remove}
                 idleBg="bg-bg hover:bg-[#ebebe5]"
                 panelClassName="absolute top-[50px] right-0 z-30 w-[210px]"
@@ -363,13 +543,21 @@ function DesktopCard(p: ViewProps) {
 
           <PriceRow {...p} large />
 
+          {p.canEdit ? <EditorBookingInfo {...p} /> : null}
+
           {item.description ? <Description text={item.description} /> : null}
 
           <StatusField {...p} inline={false} />
 
+          {p.canEdit ? <EditorBookingActions {...p} /> : null}
+
           <InfoLine item={item} list={p.list} canEdit={p.canEdit} />
 
-          {item.sourceUrl ? (
+          {!p.canEdit && hasBookingUi(p) ? (
+            <div className="mt-1 flex flex-col gap-2.5">
+              <ViewerBooking {...p} />
+            </div>
+          ) : item.sourceUrl ? (
             <div className="mt-1">
               <ShopButton url={item.sourceUrl} />
             </div>
@@ -382,6 +570,161 @@ function DesktopCard(p: ViewProps) {
 }
 
 // ─── Части карточки ──────────────────────────────────────────
+
+// ─── Бронь (005-b) ───────────────────────────────────────────
+
+/** Есть что показать о брони: желание забронировано или его можно забронировать. */
+function hasBookingUi({ item, list }: ViewProps) {
+  return item.status === 'booked' || (item.status === 'active' && list.bookingEnabled)
+}
+
+/**
+ * Блок брони под ценой у редактора — 0.19: «Забронировано · <имя>» и дата; при «Сюрпризе» —
+ * «Забронировано» и «Кто — узнаете на празднике»; своя бронь — «Вы забронировали этот подарок».
+ */
+function EditorBookingInfo({ item }: ViewProps) {
+  if (item.status !== 'booked') return null
+  const b = item.booking
+  if (b?.mine) return <MineBlock />
+  const who = bookingWho(b)
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border-[1.5px] border-[#E4DEFF] bg-[#F7F5FF] px-3.5 py-3">
+      <span className="flex size-9 flex-none items-center justify-center rounded-full bg-text">
+        <LockIcon size={16} className="text-accent-2" />
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[15px] font-bold [overflow-wrap:anywhere]">
+          {who ? `Забронировано · ${who}` : 'Забронировано'}
+        </span>
+        {b?.hidden ? (
+          <span className="text-[13px] text-text-2">Кто — узнаете на празднике</span>
+        ) : b ? (
+          <span className="text-[13px] text-text-2">{formatAddedDate(b.bookedAt)}</span>
+        ) : null}
+      </span>
+    </div>
+  )
+}
+
+function MineBlock() {
+  return (
+    <div className="flex items-center gap-2.5 rounded-2xl bg-done-bg px-3.5 py-3">
+      <span className="flex size-6 flex-none items-center justify-center rounded-full bg-accent">
+        <CheckIcon size={13} strokeWidth={3} />
+      </span>
+      <span className="text-[15px] font-bold">Вы забронировали этот подарок</span>
+    </div>
+  )
+}
+
+/** Редактор бронирует как участник (D-129) — под блоком статуса: «Забронировать» или «Отменить бронь». */
+function EditorBookingActions({ item, list, onBook, onCancelMine }: ViewProps) {
+  if (item.status === 'booked' && item.booking?.mine) {
+    return (
+      <button
+        type="button"
+        onClick={onCancelMine}
+        className="h-12 cursor-pointer rounded-[16px] border-[1.5px] border-border bg-surface text-[15px] font-bold hover:bg-[#fafaf7]"
+      >
+        Отменить бронь
+      </button>
+    )
+  }
+  if (item.status === 'active' && list.bookingEnabled) {
+    return (
+      <button
+        type="button"
+        onClick={onBook}
+        className="h-12 cursor-pointer rounded-[16px] border-[1.5px] border-border bg-surface text-[15px] font-bold hover:bg-[#fafaf7]"
+      >
+        Забронировать
+      </button>
+    )
+  }
+  return null
+}
+
+/**
+ * Зритель — те же кнопки, что у гостя (0.2–0.4): «Забронировать» + «В магазин»; занято — «Забронировано ·
+ * <имя>» и неактивная кнопка; своя — «Вы забронировали этот подарок» и «Отменить бронь».
+ */
+function ViewerBooking({ item, list, onBook, onCancelMine }: ViewProps) {
+  const b = item.booking
+  const mine = item.status === 'booked' && !!b?.mine
+  const takenByOther = item.status === 'booked' && !mine
+  const who = bookingWho(b)
+  const shop = item.sourceUrl
+
+  const status = takenByOther ? (
+    <div className="flex items-center gap-2.5 rounded-2xl bg-bg px-3.5 py-3">
+      <LockIcon size={18} className="flex-none text-text-2" />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[15px] font-bold [overflow-wrap:anywhere]">
+          {who ? `Забронировано · ${who}` : 'Забронировано'}
+        </span>
+        <span className="text-[13px] text-text-2">Выберите другой подарок</span>
+      </span>
+    </div>
+  ) : mine ? (
+    <MineBlock />
+  ) : null
+
+  const main = mine ? (
+    <button
+      type="button"
+      onClick={onCancelMine}
+      className="h-14 flex-1 cursor-pointer rounded-[18px] border-[1.5px] border-border bg-surface text-[17px] font-bold hover:bg-[#fafaf7]"
+    >
+      Отменить бронь
+    </button>
+  ) : takenByOther ? (
+    list.bookingEnabled ? (
+      <button
+        type="button"
+        disabled
+        className="h-14 flex-1 rounded-[18px] bg-divider text-[17px] font-bold text-[#6B6D73]"
+      >
+        Забронировать
+      </button>
+    ) : null
+  ) : (
+    <button
+      type="button"
+      onClick={onBook}
+      className="flex h-14 flex-1 cursor-pointer items-center justify-center rounded-[18px] bg-accent text-[17px] font-bold hover:brightness-[0.97]"
+    >
+      Забронировать
+    </button>
+  )
+
+  return (
+    <>
+      {status}
+      {main || shop ? (
+        <div className="flex gap-2.5">
+          {main}
+          {shop ? (
+            main ? (
+              <a
+                href={shop}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-14 flex-none items-center justify-center gap-1.5 rounded-[18px] border-[1.5px] border-border px-4 text-[15px] font-bold whitespace-nowrap text-text no-underline hover:bg-[#fafaf7]"
+              >
+                В магазин
+                <ExternalIcon size={16} />
+              </a>
+            ) : (
+              <div className="flex-1">
+                <ShopButton url={shop} />
+              </div>
+            )
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  )
+}
 
 function AddPhotoButton({ onClick }: { onClick: () => void }) {
   return (
@@ -733,12 +1076,13 @@ function ShopButton({ url }: { url: string }) {
   )
 }
 
-/** Меню «•••»: «Редактировать», «Переместить», «Удалить» (D-071). */
+/** Меню «•••»: «Редактировать», «Переместить», «Снять бронь» (если есть, 0.20), «Удалить» (D-071). */
 function CardMenu({
   open,
   setOpen,
   onEdit,
   onMove,
+  onUnbook,
   onDelete,
   buttonClassName = '',
   idleBg,
@@ -749,6 +1093,8 @@ function CardMenu({
   setOpen: (v: boolean) => void
   onEdit: () => void
   onMove: () => void
+  /** есть бронь — «Снять бронь» после «Переместить» */
+  onUnbook?: () => void
   onDelete: () => void
   buttonClassName?: string
   idleBg: string
@@ -789,6 +1135,11 @@ function CardMenu({
             <MenuItem icon={<ArrowRightIcon size={18} className="flex-none" />} onClick={onMove}>
               Переместить
             </MenuItem>
+            {onUnbook ? (
+              <MenuItem icon={<UnlockIcon />} onClick={onUnbook}>
+                Снять бронь
+              </MenuItem>
+            ) : null}
             <MenuDivider />
             <MenuItem
               danger
@@ -801,6 +1152,26 @@ function CardMenu({
         </>
       ) : null}
     </div>
+  )
+}
+
+function UnlockIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="flex-none"
+    >
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 7.5-2" />
+    </svg>
   )
 }
 

@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Hearts from '../../components/Hearts.tsx'
 import { CheckIcon, CloseIcon, ExternalIcon } from '../../components/Icons.tsx'
-import { PhotoSquare } from '../../components/WishCard.tsx'
+import { LockIcon, PhotoSquare } from '../../components/WishCard.tsx'
 import type { AnonymityMode } from '../../data/AppData.tsx'
 import { useIsDesktop } from '../../hooks/useIsDesktop.ts'
 import { formatRub } from '../../lib/format.ts'
 import { priorityLabel } from '../../lib/priority.ts'
 import { copyText } from '../members/inviteLinks.ts'
-import { LockIcon } from './BookCard.tsx'
 import { bookedName, type GuestWish } from './guestApi.ts'
 import { shortUrl } from './guestLinks.ts'
 
@@ -266,30 +265,37 @@ export function WishDialog({
 
 export type FormState = { step: 'form'; sending: boolean; error: string } | { step: 'taken' }
 
+/** Что показываем о подарке в форме и на «Готово»: гостю — GuestWish, участнику — желание из приложения. */
+export type BookTarget = Pick<GuestWish, 'title' | 'price' | 'photo'>
+
 /**
  * Форма брони — 0.5 / 0.5D; «Это уже забронировали» — 0.7.
  * «Даритель выбирает» — имя + «Показать имя / Анонимно»; «Только с именем» — только имя;
  * «Только анонимно» — без имени. Имя подставляется с этого устройства (D-134).
+ * Участник в приложении (D-129): имя — из профиля, поля имени нет (profileName).
  */
 export function BookForm({
   wish,
   mode,
   initialName,
+  profileName,
   state,
   onSubmit,
   onClose,
   onBackToList,
 }: {
-  wish: GuestWish
+  wish: BookTarget
   mode: AnonymityMode
   initialName: string
+  /** бронь участника: имя из профиля, без поля ввода */
+  profileName?: string
   state: FormState
   onSubmit: (name: string | null, anonymous: boolean) => void
   onClose: () => void
   onBackToList: () => void
 }) {
   const isDesktop = useIsDesktop()
-  const [name, setName] = useState(initialName)
+  const [name, setName] = useState(profileName ?? initialName)
   const [anon, setAnon] = useState(mode === 'anonymous_only')
   const [nameError, setNameError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -357,7 +363,8 @@ export function BookForm({
           </span>
           <span className="text-lg font-bold">Это уже забронировали</span>
           <span className="text-sm leading-[1.45] text-text-2">
-            Пока вы выбирали, подарок успел забронировать другой гость. Выберите что-нибудь ещё.
+            Пока вы выбирали, подарок успел забронировать{' '}
+            {profileName !== undefined ? 'кто-то другой' : 'другой гость'}. Выберите что-нибудь ещё.
           </span>
         </div>
         <button
@@ -377,7 +384,12 @@ export function BookForm({
         }}
         className="flex flex-col gap-3.5"
       >
-        {mode !== 'anonymous_only' && needName ? (
+        {profileName !== undefined && needName ? (
+          <p className="m-0 mx-0.5 text-[13px] leading-[1.4] text-text-2">
+            Бронь будет на имя из профиля: <b className="font-semibold text-text">{profileName}</b>
+          </p>
+        ) : null}
+        {profileName === undefined && mode !== 'anonymous_only' && needName ? (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="guest-name" className="text-[13px] font-semibold text-text-2">
               Ваше имя
@@ -503,17 +515,20 @@ export function BookForm({
   )
 }
 
-/** «Готово, подарок за вами» — 0.6: личная ссылка, «Скопировать», пояснение, «Вернуться к списку». */
+/**
+ * «Готово, подарок за вами» — 0.6: личная ссылка, «Скопировать», пояснение, «Вернуться к списку».
+ * Участнику в приложении (без url) — коротко: бронь привязана к аккаунту, ссылка не нужна.
+ */
 export function DoneSheet({
   wish,
   url,
   onClose,
   onCopied,
 }: {
-  wish: GuestWish
-  url: string
+  wish: BookTarget
+  url?: string
   onClose: () => void
-  onCopied: () => void
+  onCopied?: () => void
 }) {
   const isDesktop = useIsDesktop()
   const content = (
@@ -528,25 +543,31 @@ export function DoneSheet({
           {wish.price != null ? ` · ${formatRub(wish.price)}` : ''}
         </span>
       </div>
-      <div className="flex flex-col gap-2.5 rounded-[20px] border-[1.5px] border-[#E4DEFF] bg-[#F7F5FF] p-3.5">
-        <span className="text-[15px] font-bold">Сохраните личную ссылку</span>
-        <span className="text-[13px] leading-[1.45] text-[#3B3A55]">
-          По ней можно отменить или поменять бронь с любого устройства. Ссылка только ваша — не
-          пересылайте её.
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="flex h-11 min-w-0 flex-1 items-center truncate rounded-xl bg-surface px-3 text-[13px] whitespace-nowrap text-text-2">
-            {shortUrl(url)}
+      {url ? (
+        <div className="flex flex-col gap-2.5 rounded-[20px] border-[1.5px] border-[#E4DEFF] bg-[#F7F5FF] p-3.5">
+          <span className="text-[15px] font-bold">Сохраните личную ссылку</span>
+          <span className="text-[13px] leading-[1.45] text-[#3B3A55]">
+            По ней можно отменить или поменять бронь с любого устройства. Ссылка только ваша — не
+            пересылайте её.
           </span>
-          <button
-            type="button"
-            onClick={() => void copyText(url).then((ok) => ok && onCopied())}
-            className="h-11 flex-none cursor-pointer rounded-xl bg-text px-3.5 text-sm font-bold text-white"
-          >
-            Скопировать
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="flex h-11 min-w-0 flex-1 items-center truncate rounded-xl bg-surface px-3 text-[13px] whitespace-nowrap text-text-2">
+              {shortUrl(url)}
+            </span>
+            <button
+              type="button"
+              onClick={() => void copyText(url).then((ok) => ok && onCopied?.())}
+              className="h-11 flex-none cursor-pointer rounded-xl bg-text px-3.5 text-sm font-bold text-white"
+            >
+              Скопировать
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <p className="m-0 text-center text-sm leading-[1.45] text-text-2">
+          Бронь видна в списке у всех. Отменить её можно в карточке подарка.
+        </p>
+      )}
       <button
         type="button"
         onClick={onClose}

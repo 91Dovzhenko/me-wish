@@ -22,9 +22,11 @@ import {
 } from '../components/Menu.tsx'
 import { SkeletonBlock } from '../components/Skeleton.tsx'
 import { isDone, useAppData, type ListSummary, type WishItem } from '../data/AppData.tsx'
+import Masonry from '../components/Masonry.tsx'
 import WishCard from '../components/WishCard.tsx'
 import { useListActions } from '../features/lists/ListActions.tsx'
 import { SORT_OPTIONS, sortItems, useListSort, type SortKey } from '../features/wishes/sort.ts'
+import { bookingWho } from '../features/wishes/booking.ts'
 import { useWishActions } from '../features/wishes/WishActions.tsx'
 import { ShareIcon } from '../features/lists/ShareWindow.tsx'
 import WishSheet from '../features/wishes/WishSheet.tsx'
@@ -180,11 +182,21 @@ function ListView({
               </div>
             </div>
             {!canEdit ? <ViewerBadge /> : null}
-            {canEdit && list.linkAccess ? <LinkAccessBadge list={list} /> : null}
+            {canEdit && (list.linkAccess || list.surprise) ? (
+              <div className="flex flex-wrap gap-1.5">
+                {list.linkAccess ? <LinkAccessBadge list={list} /> : null}
+                {list.surprise ? <SurpriseBadge /> : null}
+              </div>
+            ) : null}
             {list.description ? (
               <p className="m-0 text-sm text-text-2 lg:text-[15px]">{list.description}</p>
             ) : null}
-            {hasItems ? <ListSummaryLine list={list} /> : null}
+            {hasItems ? (
+              <ListSummaryLine
+                list={list}
+                booked={items.filter((it) => it.status === 'booked').length}
+              />
+            ) : null}
           </div>
           <div className={canEdit ? 'hidden flex-none lg:block' : 'hidden'}>
             <Button
@@ -278,17 +290,28 @@ function AddFab({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** «Активные N · сумма | Исполнено N · сумма» — по этому списку. */
-function ListSummaryLine({ list }: { list: ListSummary }) {
+/** «Активные N · сумма | Забронировано N | Исполнено N · сумма» — по этому списку (0.14). */
+function ListSummaryLine({ list, booked }: { list: ListSummary; booked: number }) {
+  const bar = (
+    <span aria-hidden="true" className="mx-2 text-[#c9c8c2] lg:mx-2.5">
+      |
+    </span>
+  )
   return (
     <p aria-label="Сводка списка" className="m-0 mt-0.5 text-[13px] text-text-2 lg:mt-0 lg:text-sm">
       <span className="whitespace-nowrap">
         Активные{' '}
         <b className="font-semibold text-text">{countSum(list.activeCount, list.totalPrice)}</b>
       </span>
-      <span aria-hidden="true" className="mx-2 text-[#c9c8c2] lg:mx-2.5">
-        |
-      </span>
+      {booked > 0 ? (
+        <>
+          {bar}
+          <span className="whitespace-nowrap">
+            Забронировано <b className="font-semibold text-text">{booked}</b>
+          </span>
+        </>
+      ) : null}
+      {bar}
       <span className="whitespace-nowrap">
         Исполнено{' '}
         <b className="font-semibold text-text">{countSum(list.doneCount, list.doneSum)}</b>
@@ -417,6 +440,28 @@ function LinkAccessBadge({ list }: { list: ListSummary }) {
   )
 }
 
+/** «Сюрприз: имена скрыты» (0.15) — рядом с «Доступ по ссылке», только у редакторов. */
+function SurpriseBadge() {
+  return (
+    <span className="inline-flex h-7 items-center gap-1.5 self-start rounded-full bg-accent-2-soft px-2.5 text-xs font-semibold text-accent-2-text">
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1s3 1 5 1zM12 7c1.5-3 5-3.5 5-1s-3 1-5 1z" />
+      </svg>
+      Сюрприз: имена скрыты
+    </span>
+  )
+}
+
 function ViewerBadge() {
   return (
     <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-2">
@@ -477,8 +522,8 @@ const GRID =
   'grid grid-cols-2 gap-2.5 lg:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] lg:gap-3.5'
 
 /**
- * Сетка карточек: телефон — 2 колонки, компьютер — 4–5 (Mobile-List / Desktop-List).
- * Все карточки ряда одной высоты (D-096). Нажатие открывает карточку поверх списка.
+ * Сетка карточек «как в Pinterest» (D-136): телефон — 2 колонки, компьютер — по ширине; карточки стоят
+ * колонками вплотную, порядок сортировки — слева направо. Нажатие открывает карточку поверх списка.
  */
 function WishGrid({
   items,
@@ -500,40 +545,51 @@ function WishGrid({
   const data = useAppData()
   const myId = data.status === 'ready' ? data.profile.id : null
   return (
-    <ul aria-label={label} className={`m-0 list-none p-0 ${GRID}`}>
-      {items.map((w) => (
-        <li key={w.itemId} className="min-w-0">
-          <Link
-            to={`/l/${listId}/w/${w.itemId}`}
-            state={{ fromList: true }}
-            aria-label={`${w.title}, ${w.price != null ? formatRub(w.price) : 'без цены'}`}
-            className="block h-full rounded-[20px] text-text no-underline transition-transform active:scale-[0.98]"
-          >
-            <WishCard
-              title={w.title}
-              price={w.price}
-              photoUrl={w.imagePath ? urls[w.imagePath] : null}
-              priority={w.priority}
-              status={w.status}
-              author={
-                authors && w.addedBy ? (
-                  <Avatar
-                    name={w.addedBy.name}
-                    src={
-                      w.addedBy.avatarPath
-                        ? (avatarUrls[w.addedBy.avatarPath] ?? null)
-                        : w.addedBy.avatarUrl
-                    }
-                    size={22}
-                    tone={w.addedBy.userId === myId ? undefined : w.addedBy.userId}
-                  />
-                ) : undefined
-              }
-            />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <Masonry
+      label={label}
+      minWidth={190}
+      items={items}
+      keyOf={(w) => w.itemId}
+      render={(w) => (
+        <Link
+          to={`/l/${listId}/w/${w.itemId}`}
+          state={{ fromList: true }}
+          aria-label={`${w.title}, ${w.price != null ? formatRub(w.price) : 'без цены'}${
+            w.status === 'booked'
+              ? w.booking?.mine
+                ? ', вы забронировали'
+                : ', забронировано'
+              : ''
+          }`}
+          className="block rounded-[20px] text-text no-underline transition-transform active:scale-[0.98]"
+        >
+          <WishCard
+            title={w.title}
+            price={w.price}
+            photoUrl={w.imagePath ? urls[w.imagePath] : null}
+            priority={w.priority}
+            status={w.status}
+            booking={
+              w.status === 'booked' ? { mine: !!w.booking?.mine, who: bookingWho(w.booking) } : null
+            }
+            author={
+              authors && w.addedBy ? (
+                <Avatar
+                  name={w.addedBy.name}
+                  src={
+                    w.addedBy.avatarPath
+                      ? (avatarUrls[w.addedBy.avatarPath] ?? null)
+                      : w.addedBy.avatarUrl
+                  }
+                  size={22}
+                  tone={w.addedBy.userId === myId ? undefined : w.addedBy.userId}
+                />
+              ) : undefined
+            }
+          />
+        </Link>
+      )}
+    />
   )
 }
 

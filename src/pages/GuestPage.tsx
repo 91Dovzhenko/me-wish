@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import Avatar from '../components/Avatar.tsx'
 import Dialog from '../components/Dialog.tsx'
+import Masonry from '../components/Masonry.tsx'
 import { CalendarIcon } from '../components/Icons.tsx'
 import ListIcon from '../components/ListIcon.tsx'
 import { ToastProvider, useToast } from '../components/Toast.tsx'
@@ -301,7 +302,11 @@ function GuestPageInner() {
                 </span>
               </div>
             ) : null}
-            <Masonry items={shown} onOpen={(id) => setOpenId(id)} />
+            <Masonry
+              items={shown}
+              keyOf={(w) => w.id}
+              render={(w) => <BookCard wish={w} onOpen={() => setOpenId(w.id)} />}
+            />
           </>
         )}
 
@@ -450,40 +455,6 @@ function Chip({
     >
       {children}
     </button>
-  )
-}
-
-/**
- * Сетка «как в Pinterest» (D-136): колонки; 1-я карточка — в 1-ю колонку, 2-я — во 2-ю…;
- * каждая стоит вплотную под предыдущей в своей колонке. 2 колонки на телефоне, на компьютере — по ширине.
- */
-function Masonry({ items, onOpen }: { items: GuestWish[]; onOpen: (id: string) => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [cols, setCols] = useState(2)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const calc = () => {
-      const w = el.clientWidth
-      const gap = w >= 900 ? 14 : 10
-      setCols(Math.min(6, Math.max(2, Math.floor((w + gap) / (180 + gap)))))
-    }
-    calc()
-    const ro = new ResizeObserver(calc)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  const columns = Array.from({ length: cols }, (_, k) => items.filter((_, i) => i % cols === k))
-  return (
-    <div ref={ref} className="flex items-start gap-2.5 min-[900px]:gap-3.5">
-      {columns.map((col, k) => (
-        <div key={k} className="flex min-w-0 flex-1 flex-col gap-2.5 min-[900px]:gap-3.5">
-          {col.map((w) => (
-            <BookCard key={w.id} wish={w} onOpen={() => onOpen(w.id)} />
-          ))}
-        </div>
-      ))}
-    </div>
   )
 }
 

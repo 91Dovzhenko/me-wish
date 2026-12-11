@@ -73,6 +73,23 @@ export type ListSharing = {
 
 export type WishStatus = 'active' | 'booked' | 'purchased' | 'gifted'
 
+/**
+ * Активная бронь желания глазами участника (list_bookings, 005-b). Имя маскирует сервер (SPEC 7.6, D-131):
+ * name — только у открытой брони, которую мне можно видеть; anonymous — «Анонимно»;
+ * hidden — «Сюрприз» у редактора: ни имени, ни признака анонимности.
+ */
+export type Booking = {
+  /** бронь сделал я в приложении */
+  mine: boolean
+  name: string | null
+  anonymous: boolean
+  hidden: boolean
+  bookedAt: string
+}
+
+/** Итог брони участником: ok | занято | бронирование выключено | желание исполнено или удалено | нет доступа. */
+export type MemberBookResult = 'ok' | 'taken' | 'disabled' | 'gone' | 'forbidden'
+
 /** Исполнено: «Куплено» или «Подарили». */
 // eslint-disable-next-line react-refresh/only-export-components
 export function isDone(status: WishStatus) {
@@ -95,6 +112,8 @@ export type WishItem = {
   addedAt: string
   /** кто добавил (list_items.added_by); имя — из участников, null для неизвестных */
   addedBy: Person | null
+  /** активная бронь; null — свободно (или статус «Забронировано» без брони — тогда без имени) */
+  booking: Booking | null
 }
 
 /** Роль в списке (DOMAIN §4). */
@@ -231,6 +250,12 @@ type AppDataValue = ({ status: 'loading' } | { status: 'error' } | Ready) & {
   moveItem: (itemId: string, listId: string) => Promise<void>
   /** в корзину (D-080) */
   trashItem: (itemId: string) => Promise<void>
+  /** «Снять бронь» — редактор снимает любую бронь (D-132) */
+  unbook: (itemId: string) => Promise<void>
+  /** бронь участником в приложении (D-129); имя — из профиля */
+  memberBook: (itemId: string, anonymous: boolean) => Promise<MemberBookResult>
+  /** отменить свою бронь */
+  memberCancel: (itemId: string) => Promise<void>
   /** «Отменить» после удаления */
   restoreItem: (item: WishItem) => Promise<void>
   /** «Восстановить» из корзины: на место или (если списка нет) в выбранный список */
@@ -314,6 +339,16 @@ type TrashRow = {
   added_at: string
 }
 
+type BookingRow = {
+  item_id: string
+  wish_id: string
+  mine: boolean
+  name: string | null
+  anonymous: boolean
+  hidden: boolean
+  booked_at: string
+}
+
 type ItemRow = {
   id: string
   list_id: string
@@ -337,40 +372,57 @@ const AppDataContext = createContext<AppDataValue | null>(null)
 /** Профиль, списки, все желания и корзина — запросы одновременно, результат применяется целиком. */
 async function load(userId: string): Promise<Snapshot> {
   const db = supabase!
-  const [profileRes, listsRes, itemsRes, trashRes, membersRes, peopleRes] = await Promise.all([
-    db
-      .from('profiles')
-      .select('id, display_name, avatar_url, avatar_path, default_list_id, telegram_id')
-      .eq('id', userId)
-      .single(),
-    // удалённые списки RLS не отдаёт
-    db
-      .from('lists')
-      .select(
-        'id, title, description, event_date, icon, color, cover_mode, created_at, visibility, public_slug, booking_enabled, anonymity_mode, surprise',
-      )
-      .order('created_at', { ascending: true })
-      .order('id', { ascending: true }),
-    db
-      .from('list_items')
-      .select(
-        'id, list_id, priority, added_at, added_by, wish:wishes!inner(id, title, price, image_path, source_url, description, status, completed_at)',
-      )
-      .is('deleted_at', null)
-      .order('added_at', { ascending: false })
-      .order('id', { ascending: true }),
-    // корзина — с названиями удалённых списков, которые lists не отдаёт
-    db.rpc('trash_items'),
-    // участники всех моих списков (RLS: состав видят участники) и их имена/аватары
-    db.from('list_members').select('list_id, user_id, role, added_at'),
-    db.rpc('profiles_public'),
-  ])
+  const [profileRes, listsRes, itemsRes, trashRes, membersRes, peopleRes, bookingsRes] =
+    await Promise.all([
+      db
+        .from('profiles')
+        .select('id, display_name, avatar_url, avatar_path, default_list_id, telegram_id')
+        .eq('id', userId)
+        .single(),
+      // удалённые списки RLS не отдаёт
+      db
+        .from('lists')
+        .select(
+          'id, title, description, event_date, icon, color, cover_mode, created_at, visibility, public_slug, booking_enabled, anonymity_mode, surprise',
+        )
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true }),
+      db
+        .from('list_items')
+        .select(
+          'id, list_id, priority, added_at, added_by, wish:wishes!inner(id, title, price, image_path, source_url, description, status, completed_at)',
+        )
+        .is('deleted_at', null)
+        .order('added_at', { ascending: false })
+        .order('id', { ascending: true }),
+      // корзина — с названиями удалённых списков, которые lists не отдаёт
+      db.rpc('trash_items'),
+      // участники всех моих списков (RLS: состав видят участники) и их имена/аватары
+      db.from('list_members').select('list_id, user_id, role, added_at'),
+      db.rpc('profiles_public'),
+      // брони моих списков — имя уже замаскировано сервером (D-131)
+      db.rpc('list_bookings'),
+    ])
   if (profileRes.error) throw profileRes.error
   if (listsRes.error) throw listsRes.error
   if (itemsRes.error) throw itemsRes.error
   if (trashRes.error) throw trashRes.error
   if (membersRes.error) throw membersRes.error
   if (peopleRes.error) throw peopleRes.error
+  if (bookingsRes.error) throw bookingsRes.error
+
+  const bookings = new Map(
+    ((bookingsRes.data ?? []) as BookingRow[]).map((b) => [
+      b.item_id,
+      {
+        mine: b.mine,
+        name: b.name,
+        anonymous: b.anonymous,
+        hidden: b.hidden,
+        bookedAt: b.booked_at,
+      } satisfies Booking,
+    ]),
+  )
 
   const people = new Map(((peopleRes.data ?? []) as PublicProfile[]).map((x) => [x.id, x]))
   const membersByList = new Map<string, Member[]>()
@@ -436,6 +488,7 @@ async function load(userId: string): Promise<Snapshot> {
       priority: r.priority,
       addedAt: r.added_at,
       addedBy: r.added_by ? toPerson(r.added_by, people.get(r.added_by)) : null,
+      booking: r.wish!.status === 'booked' ? (bookings.get(r.id) ?? null) : null,
     }))
   return {
     profile: {
@@ -570,6 +623,21 @@ function patchItem(itemId: string, patch: (it: WishItem) => WishItem) {
     ...s,
     items: s.items.map((it) => (it.itemId === itemId ? patch(it) : it)),
   })
+}
+
+// Бронь снята: желание снова «В желаниях» во всех списках, где оно есть
+function freeWish(itemId: string) {
+  return (s: Snapshot): Snapshot => {
+    const wishId = s.items.find((it) => it.itemId === itemId)?.wishId
+    return {
+      ...s,
+      items: s.items.map((it) =>
+        it.wishId === wishId && it.status === 'booked'
+          ? { ...it, status: 'active', booking: null }
+          : it,
+      ),
+    }
+  }
 }
 
 /** Ошибка RPC/запроса → исключение; «0 строк изменено» (нет прав или уже удалено) — тоже ошибка. */
@@ -901,6 +969,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
               : {
                   ...it,
                   status,
+                  // «Куплено» и «Подарили» снимают или закрывают бронь (D-133) — это делает база
+                  booking: status === 'booked' ? it.booking : null,
                   completedAt: !isDone(status)
                     ? null
                     : isDone(it.status)
@@ -971,6 +1041,38 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           if (error) throw error
         },
       ),
+    [mutate],
+  )
+
+  const unbook = useCallback(
+    (itemId: string) =>
+      mutate(freeWish(itemId), async () => {
+        const { data, error } = await supabase!.rpc('unbook', { p_item_id: itemId })
+        if (error) throw error
+        if (data === 'forbidden') throw new Error('unbook: forbidden')
+      }),
+    [mutate],
+  )
+
+  const memberBook = useCallback(
+    async (itemId: string, anonymous: boolean) => {
+      const { data, error } = await supabase!.rpc('member_book', {
+        p_item_id: itemId,
+        p_anonymous: anonymous,
+      })
+      if (error) throw error
+      await refresh().catch((e) => console.warn('Не удалось обновить данные:', e))
+      return data as MemberBookResult
+    },
+    [refresh],
+  )
+
+  const memberCancel = useCallback(
+    (itemId: string) =>
+      mutate(freeWish(itemId), async () => {
+        const { error } = await supabase!.rpc('member_cancel', { p_item_id: itemId })
+        if (error) throw error
+      }),
     [mutate],
   )
 
@@ -1174,6 +1276,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         setStatus,
         moveItem,
         trashItem,
+        unbook,
+        memberBook,
+        memberCancel,
         restoreItem,
         restoreFromTrash,
         emptyTrash,
