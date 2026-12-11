@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider.tsx'
 import {
   ChevronUpIcon,
   HomeIcon,
+  LinkIcon,
   LogoutIcon,
   PlusIcon,
   TrashIcon,
@@ -16,6 +17,8 @@ import ProfileAvatar from '../components/ProfileAvatar.tsx'
 import { SkeletonBlock } from '../components/Skeleton.tsx'
 import { useAppData, type ListSection, type ListSummary } from '../data/AppData.tsx'
 import { useListActions } from '../features/lists/ListActions.tsx'
+import { useLinkLists } from '../features/links/LinkLists.tsx'
+import type { LinkListSummary } from '../features/links/linkApi.ts'
 import { firstName } from '../lib/format.ts'
 
 /** Боковое меню компьютера — Sidebar.dc.html, вариант Б (D-093): белая скруглённая подложка. */
@@ -78,7 +81,8 @@ function SidebarLists() {
     setFade(el.scrollHeight - el.clientHeight - el.scrollTop > 2)
   }, [])
 
-  const listCount = data.status === 'ready' ? data.lists.length : -1
+  const linkLists = useLinkLists().lists ?? []
+  const listCount = data.status === 'ready' ? data.lists.length + linkLists.length : -1
 
   useEffect(() => {
     const el = scrollRef.current
@@ -99,7 +103,9 @@ function SidebarLists() {
         {data.status === 'ready'
           ? SECTIONS.map(({ key, title }) => {
               const ls = data.lists.filter((l) => l.section === key)
-              if (ls.length === 0) return null
+              // списки «по ссылке» (005-c) — в «Со мной поделились», первыми, со значком ссылки
+              const links = key === 'viewer' ? linkLists : []
+              if (ls.length === 0 && links.length === 0) return null
               return (
                 <div key={key} className="flex flex-none flex-col gap-0.5">
                   {/* «Мои списки» — подзаголовок над прокруткой; остальные разделы — здесь (Sidebar.dc, sections) */}
@@ -108,6 +114,9 @@ function SidebarLists() {
                       {title}
                     </span>
                   ) : null}
+                  {links.map((l) => (
+                    <SidebarLinkRow key={l.id} list={l} />
+                  ))}
                   {ls.map((l) => (
                     <SidebarRow key={l.id} list={l} />
                   ))}
@@ -180,6 +189,30 @@ function SidebarRow({ list: l }: { list: ListSummary }) {
           )}
         </>
       )}
+    </NavLink>
+  )
+}
+
+/** Строка списка «по ссылке»: значок ссылки вместо глаза. */
+function SidebarLinkRow({ list: l }: { list: LinkListSummary }) {
+  return (
+    <NavLink
+      to={`/link/${l.id}`}
+      title={`${l.title} · по ссылке`}
+      className={({ isActive }) =>
+        `flex h-11 flex-none items-center gap-2.5 rounded-item px-2.5 text-[15px] transition-colors ${
+          isActive ? 'bg-accent font-semibold' : 'font-medium hover:bg-bg'
+        }`
+      }
+    >
+      <ListIcon icon={l.icon} color={l.color} size={15} box={28} />
+      <span className="min-w-0 flex-1 truncate">{l.title}</span>
+      <LinkIcon
+        size={15}
+        strokeWidth={2}
+        className="flex-none text-accent-2-text"
+        aria-label="по ссылке"
+      />
     </NavLink>
   )
 }

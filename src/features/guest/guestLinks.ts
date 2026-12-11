@@ -64,3 +64,35 @@ export const saveGuestName = (name: string) => write(NAME_KEY, name.trim())
 
 export const getLastGuestList = () => read(LAST_KEY)
 export const saveLastGuestList = (slug: string) => write(LAST_KEY, slug)
+
+/** Гостевые брони перенесены в аккаунт (005-c) — токен устройства больше не нужен. */
+export function forgetGuestToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* не страшно */
+  }
+}
+
+// «Войти» на гостевой странице (0.29): после входа — обратно на этот /w/<slug>. Вход через Google возвращает
+// на главную, поэтому адрес запоминается (как отложенное приглашение 004-a) и забирается один раз.
+const RETURN_KEY = 'me-wish:after-login'
+const RETURN_TTL_MS = 60 * 60 * 1000
+
+export function saveReturnAfterLogin(slug: string) {
+  write(RETURN_KEY, JSON.stringify({ slug, at: Date.now() }))
+}
+
+export function takeReturnAfterLogin(): string | null {
+  const raw = read(RETURN_KEY)
+  if (!raw) return null
+  try {
+    localStorage.removeItem(RETURN_KEY)
+    const v = JSON.parse(raw) as { slug?: unknown; at?: unknown }
+    if (typeof v.slug !== 'string' || typeof v.at !== 'number') return null
+    if (Date.now() - v.at > RETURN_TTL_MS || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v.slug)) return null
+    return v.slug
+  } catch {
+    return null
+  }
+}

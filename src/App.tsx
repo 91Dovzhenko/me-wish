@@ -5,6 +5,7 @@ import AppLayout from './layout/AppLayout.tsx'
 import GuestPage from './pages/GuestPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import InvitePage from './pages/InvitePage.tsx'
+import LinkListPage from './pages/LinkListPage.tsx'
 import ListPage from './pages/ListPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -38,6 +39,8 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/l/:listId/*" element={<ListPage />} />
+          {/* список, открытый по ссылке /w/ вошедшим (005-c): не участник, видит то же, что гость */}
+          <Route path="/link/:listId" element={<LinkListPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/trash" element={<TrashPage />} />
           {import.meta.env.DEV ? <Route path="/dev/covers" element={<DevCoversPage />} /> : null}

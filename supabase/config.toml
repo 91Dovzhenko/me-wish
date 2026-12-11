@@ -451,3 +451,8 @@ verify_jwt = false
 # ТЗ 005-a: бронь и отмена гостем — без входа, проверки в базе (guest_book / guest_cancel).
 [functions.guest-booking]
 verify_jwt = false
+
+# ТЗ 005-c: список «по ссылке» для вошедших — данные читаются функциями базы от имени пользователя
+# (его JWT проверяет сама база), функция только подписывает фото и аватар.
+[functions.link-list]
+verify_jwt = false

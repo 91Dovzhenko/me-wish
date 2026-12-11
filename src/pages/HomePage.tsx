@@ -5,9 +5,11 @@ import { AlertIcon, CheckIcon, PlusIcon } from '../components/Icons.tsx'
 import { CoverSkeleton, SkeletonBlock } from '../components/Skeleton.tsx'
 import { useAppData, type Dashboard, type ListSection, type ListSummary } from '../data/AppData.tsx'
 import { useListActions } from '../features/lists/ListActions.tsx'
+import { useLinkLists } from '../features/links/LinkLists.tsx'
+import type { LinkListSummary } from '../features/links/linkApi.ts'
 import { useWishActions } from '../features/wishes/WishActions.tsx'
 import MobileHeader from '../layout/MobileHeader.tsx'
-import { formatEventDate, formatRub, listMeta } from '../lib/format.ts'
+import { formatEventDate, formatRub, listMeta, plural } from '../lib/format.ts'
 import { usePhotoUrls } from '../lib/photos.ts'
 
 // Главная: Main / Mobile-FirstRun / Mobile-Home-Loading (телефон),
@@ -18,6 +20,8 @@ export default function HomePage() {
   const { openCreate } = useListActions()
   const { openAdd } = useWishActions()
   const ready = data.status === 'ready'
+  // списки «по ссылке» (005-c) — в «Со мной поделились», в сводке не считаются (D-117)
+  const linkLists = useLinkLists().lists ?? []
   const lists = ready ? data.lists : []
   const byS: Record<ListSection, ListSummary[]> = {
     mine: lists.filter((l) => l.section === 'mine'),
@@ -93,12 +97,15 @@ export default function HomePage() {
 
             {/* Разделы D-114 / D-123: пустые скрыты */}
             {(['shared', 'viewer'] as const).map((sec) =>
-              byS[sec].length > 0 ? (
+              byS[sec].length > 0 || (sec === 'viewer' && linkLists.length > 0) ? (
                 <div key={sec} className="flex flex-col gap-4 lg:gap-3.5">
                   <h2 className="mt-2 px-1 text-xl font-bold tracking-[-0.01em] lg:mt-3 lg:p-0">
                     {SECTION_TITLE[sec]}
                   </h2>
                   <div className={GRID}>
+                    {sec === 'viewer'
+                      ? linkLists.map((l) => <LinkCover key={l.id} list={l} />)
+                      : null}
                     {byS[sec].map((l) => (
                       <ListCover key={l.id} list={l} small />
                     ))}
@@ -148,6 +155,24 @@ function ListCover({ list, small }: { list: ListSummary; small?: boolean }) {
       color={list.color}
       coverMode={list.coverMode}
       to={`/l/${list.id}`}
+    />
+  )
+}
+
+/** Список «по ссылке» (0.24): пометка «по ссылке», подпись — владелец и число активных желаний, без сумм. */
+function LinkCover({ list }: { list: LinkListSummary }) {
+  return (
+    <Cover
+      heightClass="h-[120px] lg:h-[160px]"
+      photos={list.coverMode === 'collage' ? list.photos.map((p) => p.url ?? '') : []}
+      title={list.title}
+      meta={`${list.ownerName} · ${list.activeCount} ${plural(list.activeCount, ['желание', 'желания', 'желаний'])}`}
+      date={list.eventDate ? formatEventDate(list.eventDate) : undefined}
+      icon={list.icon}
+      color={list.color}
+      coverMode={list.coverMode}
+      badge="по ссылке"
+      to={`/link/${list.id}`}
     />
   )
 }

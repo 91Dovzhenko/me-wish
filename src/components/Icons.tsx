@@ -130,3 +130,11 @@ export const ExternalIcon = (p: IconProps) => (
   />
 )
 export const ArrowRightIcon = (p: IconProps) => <Line {...p} d="M4 12h14M13 6l6 6-6 6" />
+/** Ссылка — «по ссылке» (005-a/005-c): доступ по ссылке, «Вы открыли по ссылке», «Скопировать ссылку». */
+export const LinkIcon = (p: IconProps) => (
+  <Line
+    strokeWidth={2.4}
+    {...p}
+    d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"
+  />
+)

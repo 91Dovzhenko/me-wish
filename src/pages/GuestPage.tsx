@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useAuth } from '../auth/AuthProvider.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Dialog from '../components/Dialog.tsx'
 import Masonry from '../components/Masonry.tsx'
@@ -22,7 +23,9 @@ import {
   personalUrl,
   saveGuestName,
   saveLastGuestList,
+  saveReturnAfterLogin,
 } from '../features/guest/guestLinks.ts'
+import { followLinkList } from '../features/links/linkApi.ts'
 import { useIsDesktop } from '../hooks/useIsDesktop.ts'
 import { formatEventDate } from '../lib/format.ts'
 
@@ -36,13 +39,77 @@ type Load =
   | { status: 'error' }
   | { status: 'ready'; data: GuestPageData }
 
-/** Гостевая страница списка /w/<slug> — 0.1–0.11, 0.1D, 0.2D, 0.5D. Без входа, без меню приложения. */
+/**
+ * Гостевая страница списка /w/<slug> — 0.1–0.11, 0.1D, 0.2D, 0.5D. Без входа, без меню приложения.
+ * Вошедший (005-c, SPEC 7.8): свой список или участник — обычный экран /l/<id>; иначе — запись «по ссылке»
+ * и экран списка в приложении /link/<id>; закрыт или удалён — «Список недоступен».
+ */
 export default function GuestPage() {
+  const { status } = useAuth()
+  if (status === 'initializing' || status === 'exchanging') {
+    return <div className="min-h-dvh bg-bg" aria-busy="true" />
+  }
+  if (status === 'signedIn') return <OpenInApp />
   return (
     <ToastProvider>
       <GuestPageInner />
     </ToastProvider>
   )
+}
+
+function OpenInApp() {
+  const { slug = '' } = useParams()
+  const navigate = useNavigate()
+  const [state, setState] = useState<'loading' | 'unavailable' | 'error'>('loading')
+
+  const open = useCallback(async () => {
+    try {
+      const r = await followLinkList(slug)
+      if (r.status === 'member') navigate(`/l/${r.listId}`, { replace: true })
+      else if (r.status === 'followed') navigate(`/link/${r.listId}`, { replace: true })
+      else setState('unavailable')
+    } catch (e) {
+      console.warn('Не удалось открыть список:', e)
+      setState('error')
+    }
+  }, [slug, navigate])
+
+  useEffect(() => {
+    const t = window.setTimeout(() => void open(), 0)
+    return () => window.clearTimeout(t)
+  }, [open])
+
+  const home = (
+    <Link
+      to="/"
+      replace
+      className="mt-2 flex h-12 items-center rounded-[16px] bg-text px-6 text-[15px] font-bold text-white no-underline"
+    >
+      На главную
+    </Link>
+  )
+  if (state === 'unavailable') return <Unavailable action={home} />
+  if (state === 'error') {
+    return (
+      <Unavailable
+        title="Не удалось открыть список"
+        text="Проверьте интернет и попробуйте ещё раз."
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setState('loading')
+              void open()
+            }}
+            className="mt-2 h-12 cursor-pointer rounded-[16px] bg-text px-6 text-[15px] font-bold text-white"
+          >
+            Повторить
+          </button>
+        }
+      />
+    )
+  }
+  return <div className="min-h-dvh bg-bg" aria-busy="true" />
 }
 
 function GuestPageInner() {
@@ -254,6 +321,8 @@ function GuestPageInner() {
           </div>
         ) : null}
 
+        {!personal ? <LoginHint slug={list.slug} /> : null}
+
         <ListHeader data={data} isDesktop={isDesktop} />
 
         {otherLists.length > 0 ? (
@@ -431,6 +500,30 @@ function ListHeader({ data, isDesktop }: { data: GuestPageData; isDesktop: boole
       ) : null}
       {date}
     </section>
+  )
+}
+
+/** «Есть аккаунт ME:WISH? Список и брони сохранятся у вас» + «Войти» — 0.29 (только общая ссылка, не /b/). */
+function LoginHint({ slug }: { slug: string }) {
+  const navigate = useNavigate()
+  return (
+    <div className="flex items-center gap-2.5 rounded-[18px] bg-surface py-2.5 pr-3 pl-3.5 lg:self-start lg:pr-2.5">
+      <ListIcon icon="heart" color="lavender" size={14} box={28} />
+      <span className="flex-1 text-[13px] leading-[1.35] text-[#3B3A55] lg:text-sm">
+        Есть аккаунт ME:WISH? Список и брони сохранятся у вас
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          // после входа (в том числе через Google с возвратом на главную) — обратно сюда
+          saveReturnAfterLogin(slug)
+          navigate('/login')
+        }}
+        className="flex h-9 flex-none cursor-pointer items-center rounded-xl bg-text px-3.5 text-sm font-bold text-white"
+      >
+        Войти
+      </button>
+    </div>
   )
 }
 

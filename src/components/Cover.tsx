@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { listColorVars, type ListColor, type ListIconName } from '../lib/listStyle.ts'
+import { LinkIcon } from './Icons.tsx'
 import ListIcon from './ListIcon.tsx'
 
 type Props = {
@@ -20,6 +21,8 @@ type Props = {
   heightClass?: string
   /** аватары участников справа внизу (список, где больше одного участника — D-123) */
   members?: ReactNode
+  /** пометка со значком ссылки («по ссылке», 0.24) — справа внизу, на месте аватаров: сверху её закрыла бы дата */
+  badge?: string
 }
 
 /**
@@ -38,6 +41,7 @@ export default function Cover({
   to,
   heightClass = 'h-[132px] lg:h-[180px]',
   members,
+  badge,
 }: Props) {
   const pics = coverMode === 'collage' ? photos.slice(0, 4) : []
   const n = pics.length
@@ -79,6 +83,12 @@ export default function Cover({
           </div>
         )}
         {members ? <span className="absolute right-2 bottom-2 inline-flex">{members}</span> : null}
+        {badge ? (
+          <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-surface px-2 py-1 text-[11px] font-bold whitespace-nowrap text-accent-2-text shadow-label">
+            <LinkIcon size={11} />
+            {badge}
+          </span>
+        ) : null}
         {date ? (
           <span className="absolute top-2 left-2 rounded-full bg-surface px-[9px] py-1 text-[11px] font-bold whitespace-nowrap shadow-label">
             {date}
@@ -98,7 +108,7 @@ export default function Cover({
     return (
       <Link
         to={to}
-        aria-label={`${title}, ${meta}${date ? `, ${date}` : ''}`}
+        aria-label={`${title}, ${meta}${date ? `, ${date}` : ''}${badge ? `, ${badge}` : ''}`}
         className={`${cls} transition-shadow hover:shadow-[0_6px_20px_rgba(23,24,28,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text`}
       >
         {body}

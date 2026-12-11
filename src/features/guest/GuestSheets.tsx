@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import Avatar from '../../components/Avatar.tsx'
 import Hearts from '../../components/Hearts.tsx'
 import { CheckIcon, CloseIcon, ExternalIcon } from '../../components/Icons.tsx'
 import { LockIcon, PhotoSquare } from '../../components/WishCard.tsx'
@@ -12,7 +13,7 @@ import { bookedName, type GuestWish } from './guestApi.ts'
 import { shortUrl } from './guestLinks.ts'
 
 /** Телефон — шторка снизу с ручкой, компьютер — окно по центру. Esc и нажатие на фон закрывают. */
-function Modal({
+export function Modal({
   label,
   onClose,
   width,
@@ -273,12 +274,14 @@ export type BookTarget = Pick<GuestWish, 'title' | 'price' | 'photo'>
  * «Даритель выбирает» — имя + «Показать имя / Анонимно»; «Только с именем» — только имя;
  * «Только анонимно» — без имени. Имя подставляется с этого устройства (D-134).
  * Участник в приложении (D-129): имя — из профиля, поля имени нет (profileName).
+ * Список «по ссылке» в приложении (0.27, 005-c): строка «От имени <аватар> <имя>» (from), бронь — в аккаунте.
  */
 export function BookForm({
   wish,
   mode,
   initialName,
-  profileName,
+  profileName: profileNameProp,
+  from,
   state,
   onSubmit,
   onClose,
@@ -289,12 +292,15 @@ export function BookForm({
   initialName: string
   /** бронь участника: имя из профиля, без поля ввода */
   profileName?: string
+  /** бронь «по ссылке» вошедшего: от имени профиля (имя и аватар), без поля ввода */
+  from?: { name: string; avatar: string | null }
   state: FormState
   onSubmit: (name: string | null, anonymous: boolean) => void
   onClose: () => void
   onBackToList: () => void
 }) {
   const isDesktop = useIsDesktop()
+  const profileName = from ? from.name : profileNameProp
   const [name, setName] = useState(profileName ?? initialName)
   const [anon, setAnon] = useState(mode === 'anonymous_only')
   const [nameError, setNameError] = useState('')
@@ -364,7 +370,8 @@ export function BookForm({
           <span className="text-lg font-bold">Это уже забронировали</span>
           <span className="text-sm leading-[1.45] text-text-2">
             Пока вы выбирали, подарок успел забронировать{' '}
-            {profileName !== undefined ? 'кто-то другой' : 'другой гость'}. Выберите что-нибудь ещё.
+            {profileName !== undefined && !from ? 'кто-то другой' : 'другой гость'}. Выберите
+            что-нибудь ещё.
           </span>
         </div>
         <button
@@ -384,7 +391,15 @@ export function BookForm({
         }}
         className="flex flex-col gap-3.5"
       >
-        {profileName !== undefined && needName ? (
+        {from ? (
+          <div className="flex items-center gap-2.5 px-0.5 py-0.5">
+            <span className="text-sm text-text-2">От имени</span>
+            <Avatar name={from.name} src={from.avatar} size={28} />
+            <span className="min-w-0 truncate text-base font-bold">{from.name}</span>
+            <span className="ml-auto flex-none text-xs text-[#6B6D73]">из профиля</span>
+          </div>
+        ) : null}
+        {!from && profileName !== undefined && needName ? (
           <p className="m-0 mx-0.5 text-[13px] leading-[1.4] text-text-2">
             Бронь будет на имя из профиля: <b className="font-semibold text-text">{profileName}</b>
           </p>
@@ -462,6 +477,7 @@ export function BookForm({
               {anon
                 ? 'Ваше имя никто не увидит — только что подарок занят.'
                 : 'Имя увидят другие гости — так никто не подарит то же самое.'}
+              {from ? ' Бронь сохранится в вашем аккаунте.' : ''}
             </p>
           </>
         ) : (
@@ -469,6 +485,7 @@ export function BookForm({
             {mode === 'open_only'
               ? 'Владелец списка просит указывать имя'
               : 'Брони в этом списке анонимные'}
+            {from ? '. Бронь сохранится в вашем аккаунте.' : ''}
           </p>
         )}
 
