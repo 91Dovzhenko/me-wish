@@ -26,6 +26,7 @@
 </div>
 </sc-if>
 <sc-if value="{{hasMembers}}"><span style="position: absolute; right: 8px; bottom: 8px; display: inline-flex"><dc-import name="AvatarStack" who="{{members}}" size="22" hint-size="56px,22px"></dc-import></span></sc-if>
+<sc-if value="{{hasBadge}}"><span style="position: absolute; right: 8px; top: 8px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 11px; font-weight: 700; color: #4B3BC4; background: #FFFFFF; padding: 4px 8px; border-radius: 999px; box-shadow: 0 1px 3px rgba(23, 24, 28, 0.14)"><svg width="11" height="11" viewBox="0 0 24 24" style="stroke:#4B3BC4;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"></path></svg>{{badge}}</span></sc-if>
 <sc-if value="{{hasDate}}"><span style="position: absolute; left: 8px; top: 8px; white-space: nowrap; font-size: 11px; font-weight: 700; color: #17181C; background: #FFFFFF; padding: 4px 9px; border-radius: 999px; box-shadow: 0 1px 3px rgba(23, 24, 28, 0.14)">{{date}}</span></sc-if>
 </div>
 <div style="padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px">
@@ -34,7 +35,7 @@
 </div>
 </a>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":"Мои желания"},"meta":{"editor":"text","default":"12 желаний · 98 450 ₽"},"date":{"editor":"text","default":""},"photos":{"editor":null},"icon":{"editor":"text","default":"heart"},"color":{"editor":"text","default":"lavender"},"h":{"editor":"int","default":140},"href":{"editor":"text","default":"Mobile-List.dc.html"},"members":{"editor":null},"$preview":{"width":190,"height":210}}'>
+<script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":"Мои желания"},"meta":{"editor":"text","default":"12 желаний · 98 450 ₽"},"date":{"editor":"text","default":""},"photos":{"editor":null},"icon":{"editor":"text","default":"heart"},"color":{"editor":"text","default":"lavender"},"h":{"editor":"int","default":140},"href":{"editor":"text","default":"Mobile-List.dc.html"},"members":{"editor":null},"badge":{"editor":"text","default":""},"$preview":{"width":190,"height":210}}'>
 class Component extends DCLogic {
   renderVals() {
     const photos = (this.props.photos ?? ['p1', 'p3', 'p2', 'p5']).slice(0, 4);
@@ -56,6 +57,7 @@ class Component extends DCLogic {
       icon: this.props.icon ?? 'heart', color, emptyBg: bgs[color] ?? bgs.lavender,
       h: this.props.h ?? 140,
       href: this.props.href ?? 'Mobile-List.dc.html',
+      badge: this.props.badge ?? '', hasBadge: (this.props.badge ?? '') !== '',
       members: this.props.members ?? [], hasMembers: (this.props.members ?? []).length > 0
     };
   }

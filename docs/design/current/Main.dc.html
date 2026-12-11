@@ -14,7 +14,7 @@
 </helmet>
 
 <div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; background: #F4F4EF; font-family: Onest, sans-serif; color: #17181C">
-<div style="padding: 58px 20px 120px; display: flex; flex-direction: column; gap: 16px">
+<div style="padding: 58px 20px 120px; display: flex; flex-direction: column; gap: 16px; transform: translateY({{shift}}px)">
 <header style="display: flex; align-items: center; justify-content: space-between">
 <div style="display: flex; align-items: center; gap: 10px">
 <div style="width: 38px; height: 38px; border-radius: 12px; background: #17181C; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:#C8F56A" aria-hidden="true"><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"></path></svg></div>
@@ -43,7 +43,7 @@
 </div>
 <h2 style="margin: 8px 4px 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em">Со мной поделились</h2>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-<sc-for list="{{viewer}}" as="l" hint-placeholder-count="1"><dc-import name="Cover" title="{{l.title}}" meta="{{l.meta}}" date="{{l.date}}" photos="{{l.photos}}" icon="{{l.icon}}" color="{{l.color}}" members="{{l.who}}" href="Shared-Viewer-List.dc.html" h="120" hint-size="100%,180px"></dc-import></sc-for>
+<sc-for list="{{viewer}}" as="l" hint-placeholder-count="1"><dc-import name="Cover" title="{{l.title}}" meta="{{l.meta}}" date="{{l.date}}" photos="{{l.photos}}" icon="{{l.icon}}" color="{{l.color}}" members="{{l.who}}" badge="{{l.badge}}" href="{{l.href}}" h="120" hint-size="100%,180px"></dc-import></sc-for>
 </div></sc-if>
 </div>
 <a href="Mobile-Add-Empty.dc.html" aria-label="Добавить желание" style="position: absolute; right: 20px; bottom: 28px; width: 64px; height: 64px; border-radius: 999px; background: #C8F56A; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(116, 150, 30, 0.35), 0 2px 6px rgba(23, 24, 28, 0.12)"><svg width="28" height="28" viewBox="0 0 24 24" style="stroke:#17181C;stroke-width:2;stroke-linecap:round;fill:none" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
@@ -64,7 +64,7 @@
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"loading":{"editor":"boolean","default":false},"offline":{"editor":"boolean","default":false},"install":{"editor":"boolean","default":false},"sections":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"loading":{"editor":"boolean","default":false},"offline":{"editor":"boolean","default":false},"install":{"editor":"boolean","default":false},"sections":{"editor":"boolean","default":true},"linked":{"editor":"boolean","default":false},"shift":{"editor":"int","default":0},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const loading = !!this.props.loading;
@@ -79,7 +79,7 @@ class Component extends DCLogic {
         { title: 'Новый год', meta: '4 желания · 12 300 ₽', date: '31 декабря', photos: ['p2', 'p5'], icon: 'tree', color: 'mint', who: ['vitaly', 'olesya', 'anya'] }
       ],
       viewer: [
-        { title: 'Олеся: день рождения', meta: '5 желаний · 21 000 ₽', date: '3 мая', photos: ['p4', 'p2', 'p5'], icon: 'gift', color: 'peach', who: ['olesya'] }
+        { title: 'Олеся: день рождения', meta: '5 желаний · 21 000 ₽', date: '3 мая', photos: ['p4', 'p2', 'p5'], icon: 'gift', color: 'peach', who: ['olesya'], badge: '', href: 'Shared-Viewer-List.dc.html' }
       ]
     };
     const lists = [
@@ -89,9 +89,11 @@ class Component extends DCLogic {
       { title: 'Новый год', meta: 'Пока пусто', date: '31 декабря', photos: [], icon: 'tree', color: 'mint' }
     ];
     return {
+      shift: this.props.shift ?? 0,
       loading, ready: !loading, showShared: !loading && sec,
       offline: !!this.props.offline, install: !!this.props.install, skel: [1, 2, 3, 4],
-      mineList: sec ? D.mine : lists, shared: D.shared, viewer: D.viewer
+      mineList: sec ? D.mine : lists, shared: D.shared,
+      viewer: this.props.linked ? [{ title: 'Новый год', meta: 'Виталий · 6 желаний', date: '31 декабря', photos: ['p1', 'p3', 'p6', 'p2'], icon: 'gift', color: 'peach', who: [], badge: 'по ссылке', href: 'Link-Mobile.dc.html' }].concat(D.viewer) : D.viewer
     };
   }
 }

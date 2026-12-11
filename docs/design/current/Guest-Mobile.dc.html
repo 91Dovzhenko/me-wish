@@ -21,6 +21,8 @@
 <span style="font-size: 12px; color: #5E6066">Вишлист</span>
 </header>
 
+<sc-if value="{{loginHint}}"><div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; border-radius: 18px; background: #FFFFFF"><dc-import name="ListIcon" kind="heart" color="lavender" size="14" box="28" hint-size="28px,28px"></dc-import><span style="flex: 1; font-size: 13px; line-height: 1.35; color: #3B3A55">Есть аккаунт ME:WISH? Список и брони сохранятся у вас</span><a href="Link-Mobile-Moved.dc.html" style="flex: none; display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 12px; background: #17181C; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700">Войти</a></div></sc-if>
+
 <sc-if value="{{personal}}"><div style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: #EEE9FF"><svg width="18" height="18" viewBox="0 0 24 24" style="flex: none; margin-top: 1px; stroke:#4B3BC4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"></path></svg><span style="font-size: 13px; line-height: 1.4; color: #2E2580">Это ваша личная ссылка. Здесь видно, что вы забронировали, — можно отменить или выбрать другое.</span></div></sc-if>
 
 <section style="background: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
@@ -144,7 +146,7 @@
 <sc-if value="{{hasToast}}"><div style="position: absolute; left: 16px; right: 16px; bottom: 34px"><dc-import name="Toast" text="{{toast}}" hint-size="100%,52px"></dc-import></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"overlay":{"editor":"enum","options":["none","free","booked","mine","form","taken","done","cancel"],"default":"none"},"mode":{"editor":"enum","options":["link","personal"],"default":"link"},"state":{"editor":"enum","options":["normal","empty","unavailable"],"default":"normal"},"toast":{"editor":"text","default":""},"shop":{"editor":"enum","options":["icon","text","link"],"default":"text"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"overlay":{"editor":"enum","options":["none","free","booked","mine","form","taken","done","cancel"],"default":"none"},"mode":{"editor":"enum","options":["link","personal"],"default":"link"},"state":{"editor":"enum","options":["normal","empty","unavailable"],"default":"normal"},"toast":{"editor":"text","default":""},"shop":{"editor":"enum","options":["icon","text","link"],"default":"text"},"loginHint":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const ov = this.props.overlay ?? 'none';
@@ -171,7 +173,7 @@ class Component extends DCLogic {
     return {
       available: st !== 'unavailable', unavailable: st === 'unavailable',
       empty: st === 'empty', notEmpty: st === 'normal',
-      personal,
+      personal, loginHint: !!this.props.loginHint && !personal,
       cols: [0, 1].map((k) => ({ items: (personal ? all.filter((w) => w.book === 'mine') : all).filter((w, i) => i % 2 === k) })),
       allSel: personal ? 'false' : 'true', mineSel: personal ? 'true' : 'false',
       allBg: personal ? '#FFFFFF' : '#17181C', allFg: personal ? '#17181C' : '#FFFFFF',
